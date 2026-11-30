@@ -1,236 +1,826 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <meta name="author" content="Tripletex AS" />
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Testverdier</title>
+  <meta name="description" content="Lag og sjekk norske testverdier: organisasjonsnummer, syntetiske fødselsnummer, KID, kontonummer, IBAN og postnummer. / Norwegian test values for developers.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://fraktguide.bring.no https://data.brreg.no; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="favicon.ico">
+  <style>
+    :root {
+      --bg: #f0f2f5;
+      --surface: #ffffff;
+      --header-bg: #1a1a2e;
+      --primary: #4f8ef7;
+      --primary-dark: #3a6fd8;
+      --danger: #d93025;
+      --success: #1e8e3e;
+      --text: #202124;
+      --text-secondary: #5f6368;
+      --border: #dadce0;
+      --token-bg: #f8f9fa;
+      --token-value-bg: #ffffff;
+      --mono: 'Courier New', monospace;
+    }
+    [data-theme="dark"] {
+      --bg: #0f0f13;
+      --surface: #1c1c26;
+      --header-bg: #0a0a10;
+      --primary: #8ab4f8;
+      --primary-dark: #aecbfa;
+      --danger: #f28b82;
+      --success: #81c995;
+      --text: #e8eaed;
+      --text-secondary: #9aa0a6;
+      --border: #2e2e3e;
+      --token-bg: #141420;
+      --token-value-bg: #0f0f18;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background 0.2s, color 0.2s;
+    }
+    .topbar { position: sticky; top: 0; z-index: 100; }
+    header {
+      background: var(--header-bg);
+      color: white;
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    header img { height: 36px; width: 36px; object-fit: contain; flex-shrink: 0; }
+    header h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.3px; }
+    header span { font-size: 0.8rem; opacity: 0.55; }
+    nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      padding: 0 24px;
+      gap: 4px;
+    }
+    nav button {
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 14px 16px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: color 0.15s;
+    }
+    nav button:hover { color: var(--text); }
+    nav button.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 500; }
+    /* Second row of tabs for grouped sections (Zendesk / Test setup / Tools). */
+    #subnav-bar { background: var(--bg); border-bottom: 1px solid var(--border); padding: 0 24px; }
+    /* Marker on group tabs = "there are more tabs inside this one" (currently Pepe).
+       TO REPLACE: drop another image in backend/static/ and change --nav-marker-img.
+       TO REMOVE:  set --nav-marker-size to 0px (the marker and its spacing vanish). */
+    :root {
+      --nav-marker-img: url('/pepe-down.gif');
+      --nav-marker-size: 20px;
+    }
+    nav button[data-group]::after {
+      content: ""; display: inline-block;
+      width: var(--nav-marker-size); height: var(--nav-marker-size);
+      margin-left: calc(var(--nav-marker-size) / 4); vertical-align: middle;
+      background: var(--nav-marker-img) center / contain no-repeat;
+    }
+    .subnav { display: none; gap: 4px; padding: 6px 0; }
+    .subnav.open { display: flex; }
+    .subnav button {
+      background: none; border: none; border-radius: 6px;
+      padding: 6px 12px; font-size: 0.85rem;
+      color: var(--text-secondary); cursor: pointer; transition: color 0.15s, background 0.15s;
+    }
+    .subnav button:hover { color: var(--text); background: var(--surface); }
+    .subnav button.active { color: var(--primary); background: var(--surface); font-weight: 500; }
+    main { max-width: 1280px; margin: 0 auto; padding: 24px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 16px; }
+    .form-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 160px; }
+    label { font-size: 0.8rem; color: var(--text-secondary); font-weight: 500; }
+    input, select, textarea {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: var(--surface);
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+    textarea { resize: vertical; min-height: 80px; font-family: inherit; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+    .checkbox-row input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; }
+    .checkbox-row label { font-size: 0.9rem; color: var(--text); cursor: pointer; font-weight: normal; }
+    button.btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+    button.btn-primary { background: var(--primary); color: white; }
+    button.btn-primary:hover { background: var(--primary-dark); }
+    button.btn-secondary { background: color-mix(in srgb, var(--primary) 15%, transparent); color: var(--primary); }
+    button.btn-secondary:hover { background: color-mix(in srgb, var(--primary) 25%, transparent); }
+    button.btn-ghost { background: none; color: var(--text-secondary); border: 1px solid var(--border); }
+    button.btn-ghost:hover { background: var(--bg); }
+    button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .alert { padding: 10px 14px; border-radius: 6px; font-size: 0.875rem; margin-bottom: 12px; }
+    .alert-error { background: color-mix(in srgb, var(--danger) 12%, var(--surface)); color: var(--danger); }
+    .alert-success { background: color-mix(in srgb, var(--success) 12%, var(--surface)); color: var(--success); }
+    .alert-info { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); color: var(--primary); }
+    .results { margin-top: 4px; }
+    .result-item {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin-bottom: 8px;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .result-item:hover { border-color: #bdc1c6; }
+    .result-main { flex: 1; min-width: 0; }
+    .result-name { font-weight: 500; font-size: 0.95rem; }
+    .result-meta { font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px; }
+    .token-box {
+      background: var(--token-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin-top: 8px;
+    }
+    .token-box > label { font-size: 0.75rem; color: var(--text-secondary); font-weight: 500; display: block; margin-bottom: 6px; }
+    .token-value {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      word-break: break-all;
+      background: var(--token-value-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .token-value span { flex: 1; }
+    .copy-btn { background: none; border: none; cursor: pointer; color: var(--text-secondary); padding: 0; font-size: 0.8rem; flex-shrink: 0; font-family: inherit; }
+    .copy-btn:hover { color: var(--primary); }
+    /* A Zendesk ticket number as a small framed button rather than a blue link (blue was hard to read on
+       the office's curved monitors). Still an <a>: opens in a new tab, middle-click works. */
+    a.zd-btn { display: inline-block; padding: 1px 8px; border: 1px solid var(--border); border-radius: 6px;
+      background: var(--token-bg); color: var(--text); text-decoration: none; font-weight: 600; white-space: nowrap; }
+    a.zd-btn:hover { border-color: var(--primary); background: var(--surface); }
+    /* Next to a.zd-btn: copies just the ticket number (the link's text carries "#" and "↗"). */
+    button.zd-copy { padding: 1px 6px; margin-left: 3px; border: 1px solid var(--border); border-radius: 6px; background: transparent;
+      color: var(--text-secondary); font-size: 0.8rem; line-height: 1.3; cursor: pointer; vertical-align: baseline; }
+    button.zd-copy:hover { border-color: var(--primary); color: var(--text); }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 500; background: color-mix(in srgb, var(--primary) 15%, transparent); color: var(--primary); margin-left: 6px; }
+    .tag-internal { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
+    .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+    .entitlement-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .entitlement-tag { background: var(--token-bg); color: var(--text-secondary); border-radius: 4px; padding: 3px 8px; font-size: 0.78rem; border: 1px solid var(--border); }
+    .empty { color: var(--text-secondary); font-size: 0.875rem; text-align: center; padding: 20px; }
+    /* ── Find Integration ────────────────────────────────────────────────── */
+    .int-group-header {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+      padding-bottom: 8px; border-bottom: 1px solid var(--border);
+    }
+    .int-group-header strong { font-size: 0.95rem; }
+    .int-group-header .int-count {
+      font-size: 0.8rem; color: var(--text-secondary);
+    }
+    .int-group-header .int-desc {
+      font-size: 0.75rem; color: var(--text-secondary); margin-left: 2px;
+    }
+    .int-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px 18px; margin-bottom: 8px;
+    }
+    .int-card:hover { border-color: #bdc1c6; }
+    .int-name { font-weight: 600; font-size: 0.95rem; }
+    .int-dev  { font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px; }
+    .int-desc-text {
+      font-size: 0.85rem; color: var(--text-secondary);
+      margin-top: 6px; font-style: italic;
+    }
+    .int-meta { font-size: 0.8rem; color: var(--text-secondary); margin-top: 3px; }
+    .int-ai-banner {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.82rem; color: var(--text-secondary);
+      padding: 10px 14px; margin-top: 4px;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+    }
+    @keyframes pulse-opacity { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+    .int-ai-banner--pulsing { animation: pulse-opacity 1.8s ease-in-out infinite; }
+    .int-contact-box {
+      background: var(--token-bg); border: 1px solid var(--border);
+      border-radius: 6px; padding: 10px 14px; margin-top: 10px;
+      font-size: 0.8rem;
+    }
+    .int-contact-box .int-contact-label {
+      font-weight: 500; font-size: 0.72rem; color: var(--text-secondary);
+      text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px;
+    }
+    .int-contact-box a { color: var(--primary); text-decoration: none; }
+    .int-contact-box a:hover { text-decoration: underline; }
+    .int-logo { width: 40px; height: 40px; object-fit: contain; border-radius: 6px; flex-shrink: 0; }
+    .int-src { display: inline-block; font-size: 0.7rem; font-weight: 600; margin-right: 10px; white-space: nowrap; }
+    .int-tag { display: inline-block; font-size: 0.7rem; padding: 1px 7px; border-radius: 10px; margin: 0 4px 3px 0;
+               background: var(--surface-2, rgba(127,127,127,0.10)); color: var(--text-secondary); border: 1px solid transparent; }
+    .int-tag--hit { color: var(--primary); border-color: var(--primary); font-weight: 600; }
+    .int-partner { font-size: 0.7rem; padding: 1px 7px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-secondary); }
+    .int-partner--premium { color: #92400e; background: #fef3c7; border-color: #f59e0b; font-weight: 600; }
+    .int-customers { font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; }
+    .int-steer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.8rem; margin-bottom: 14px; }
+    .int-steer-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 9px; border-radius: 12px;
+                      border: 1px solid var(--primary); color: var(--primary); }
+    .int-steer-chip button { background: none; border: none; cursor: pointer; color: inherit; font-size: 0.95rem; line-height: 1; padding: 0 3px; }
+    .int-more { margin-top: 6px; font-size: 0.83rem; color: var(--text); }
+    .int-more ul { margin: 4px 0 4px 18px; padding: 0; }
+    .int-more li { margin: 2px 0; }
+    .int-more p { margin: 3px 0; }
+    .int-more-label { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-secondary); }
+    .int-ai-sum { border-left: 2px solid var(--primary); padding: 4px 0 4px 10px; margin-bottom: 8px; }
+    .int-ai-basis { font-size: 0.72rem; color: var(--text-secondary); margin-top: 4px; }
+    .int-src-chips { white-space: normal; }
+    .int-src-chip { display: inline-block; font-size: 0.68rem; padding: 0 6px; margin: 0 3px 2px 0; border-radius: 8px;
+                    border: 1px solid var(--border); color: var(--text-secondary); text-decoration: none; }
+    .int-src-chip:hover { border-color: var(--primary); color: var(--primary); }
+    .int-fit { margin: 4px 0 6px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); }
+    .int-fit--god { border-color: var(--success); }
+    .int-fit--delvis { border-color: #f59e0b; }
+    .int-page summary { cursor: pointer; font-size: 0.75rem; color: var(--text-secondary); font-weight: 600; }
+    .int-page-blk { padding: 4px 8px; margin-top: 4px; border-radius: 6px; transition: background 0.3s; }
+    .int-page-blk--flash { background: rgba(66,133,244,0.18); }
+    .int-page-req { color: #b45309; font-weight: 600; }
+    .int-records { margin-top: 8px; font-size: 0.8rem; }
+    .int-records summary { cursor: pointer; color: #b45309; font-weight: 600; font-size: 0.75rem; }
+    .int-record { border-left: 2px solid rgba(245,158,11,0.45); padding: 4px 0 4px 10px; margin-top: 6px; }
+    .int-link {
+      display: inline-block; margin-top: 8px;
+      font-size: 0.8rem; color: var(--primary); text-decoration: none;
+    }
+    .int-link:hover { text-decoration: underline; }
+      /* Tab intro: one short tagline + the rest of the how-to in a collapsed Help section
+         (same look as the AI ANALYSIS / RAW SHEET DATA sections). */
+      .tab-tagline { font-size: 0.85rem; color: var(--text-secondary); margin: 0 0 8px; }
+      details.help { margin: 0 0 14px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+      details.help > summary { padding: 8px 12px; cursor: pointer; font-size: 0.8rem; font-weight: 600; letter-spacing: .04em;
+        text-transform: uppercase; color: var(--text-secondary); user-select: none; background: var(--bg); }
+      details.help > .help-body { padding: 10px 14px 12px; font-size: 0.83rem; color: var(--text-secondary); line-height: 1.5; }
+      details.help ul { margin: 6px 0 0 18px; padding: 0; }
+      details.help li { margin: 4px 0; }
+  
 
-    <title>Felles nyttige regnskaps-verktøy</title>
-    <link rel="stylesheet" type="text/css" href="style.css" />
-  </head>
-  <body>
-    <header>
-      <h1>YesCommons</h1>
-      <h2>
-        Nyttige verktøy for testing og feilsøking av programvare i
-        regnskapsbransjen
-      </h2>
-    </header>
+    .tv-wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 40px; }
+    .tv-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .tv-top h1 { margin: 0 0 6px; font-size: 1.5rem; }
+    .tv-top p { margin: 0 0 16px; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5; max-width: 680px; }
+    .tv-ctl { display: flex; gap: 10px; align-items: center; font-size: 0.85rem; color: var(--text-secondary); }
+    .tv-ctl select { width: auto; padding: 5px 8px; }
+    .tv-ctl .btn { padding: 5px 12px; font-size: 0.82rem; }
+    .tv-grid { display: grid; grid-template-columns: 1fr 1px 1fr; grid-template-rows: auto auto auto auto; column-gap: 20px; }
+    .tv-col { grid-row: span 4; display: grid; grid-template-rows: subgrid; align-content: start; min-width: 0; }
+    .tv-sep { grid-row: span 4; background: var(--border); }
+    .tv-h { font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; }
+    .tv-btn { padding-top: 8px; }
+    .tv-out { padding-top: 10px; font-size: 0.875rem; line-height: 1.5; min-width: 0; }
+    .tv-val { font-family: var(--mono, monospace); font-size: 1.05rem; font-weight: 600; }
+    .tv-sub { font-size: 0.8rem; color: var(--text-secondary); margin-top: 3px; }
+    .tv-ok { color: var(--success); } .tv-bad { color: var(--danger); } .tv-warn { color: #d97706; }
+    .tv-mini { font-size: 0.75rem; padding: 3px 8px; margin-left: 8px; }
+    .tv-list { width: 100%; box-sizing: border-box; font-family: var(--mono, monospace); font-size: 0.82rem; }
+    .tv-row { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+    .tv-row .btn { font-size: 0.78rem; padding: 4px 10px; }
+    .tv-note { font-size: 0.75rem; color: var(--text-secondary); margin-top: 6px; }
+    .tv-foot { margin-top: 18px; font-size: 0.78rem; color: var(--text-secondary); line-height: 1.5; }
+    @media (max-width: 700px) {
+      .tv-grid { display: block; }
+      .tv-col { display: block; }
+      .tv-sep { height: 1px; margin: 16px 0; }
+      .form-row { flex-wrap: wrap; }
+    }
+  </style>
+  <script>
+    document.documentElement.setAttribute('data-theme',
+      window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  </script>
+</head>
+<body>
+  <main class="tv-wrap">
+    <div class="tv-top">
+      <div>
+        <h1 data-t="title"></h1>
+        <p data-t="intro"></p>
+      </div>
+      <div class="tv-ctl">
+        <label for="tv-count" data-t="count"></label>
+        <select id="tv-count"><option>1</option><option>10</option><option>50</option><option>100</option></select>
+        <button class="btn" id="tv-lang" onclick="tvToggleLang()"></button>
+      </div>
+    </div>
 
-    <section>
-      <h2>Generer organisasjonsnummer</h2>
-      <p>
-        <span class="js-orgnr"></span>
-      </p>
+    <div class="card">
+      <h2 data-t="postTitle"></h2>
+      <div class="form-row" style="align-items:flex-end">
+        <div class="form-group" style="max-width:140px">
+          <label for="tv-post" data-t="postLabel"></label>
+          <input id="tv-post" type="text" maxlength="4" placeholder="0001" inputmode="numeric" oninput="tvPostal(this.value)" autocomplete="off">
+        </div>
+        <div id="tv-post-out" style="font-size:0.95rem;padding-bottom:9px;font-weight:500"></div>
+      </div>
+    </div>
 
-      <button class="js-gen-orgnr">Generer nytt nummer</button>
+    <div class="card">
+      <h2 data-t="orgTitle"></h2>
+      <div class="tv-grid">
+        <div class="tv-col">
+          <div class="tv-h" data-t="validate"></div>
+          <div class="tv-fields"><div class="form-group"><label for="tv-org-in" data-t="orgLabel"></label><input id="tv-org-in" type="text" placeholder="123 456 789" maxlength="11" autocomplete="off" inputmode="numeric"></div></div>
+          <div class="tv-btn"><button class="btn btn-primary" onclick="tvOrgValidate()" data-t="validateBtn"></button></div>
+          <div class="tv-out" id="tv-org-v"></div>
+        </div>
+        <div class="tv-sep"></div>
+        <div class="tv-col">
+          <div class="tv-h" data-t="generate"></div>
+          <div class="tv-fields"><div class="tv-note" data-t="orgGenNote"></div></div>
+          <div class="tv-btn"><button class="btn btn-primary" onclick="tvOrgGenerate()" data-t="generateBtn"></button></div>
+          <div class="tv-out" id="tv-org-g"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-t="fnrTitle"></h2>
+      <div class="tv-grid">
+        <div class="tv-col">
+          <div class="tv-h" data-t="validate"></div>
+          <div class="tv-fields"><div class="form-group"><label for="tv-fnr-in" data-t="fnrLabel"></label><input id="tv-fnr-in" type="text" placeholder="01019812345" maxlength="11" autocomplete="off" inputmode="numeric"></div></div>
+          <div class="tv-btn"><button class="btn btn-primary" onclick="tvFnrValidate()" data-t="validateBtn"></button></div>
+          <div class="tv-out" id="tv-fnr-v"></div>
+        </div>
+        <div class="tv-sep"></div>
+        <div class="tv-col">
+          <div class="tv-h" data-t="generate"></div>
+          <div class="tv-fields"><div class="form-row" style="margin-bottom:8px"><div class="form-group"><label for="tv-fnr-sex" data-t="sex"></label><select id="tv-fnr-sex"><option value="any" data-t="sexAny"></option><option value="male" data-t="male"></option><option value="female" data-t="female"></option></select></div><div class="form-group"><label for="tv-fnr-type" data-t="type"></label><select id="tv-fnr-type"><option value="fnr" data-t="synFnr"></option><option value="dnr" data-t="synDnr"></option></select></div></div><div class="form-group"><label for="tv-fnr-date" data-t="birthOpt"></label><input id="tv-fnr-date" type="date" min="1900-01-01"></div><div class="tv-note" data-t="synNote"></div></div>
+          <div class="tv-btn"><button class="btn btn-primary" onclick="tvFnrGenerate()" data-t="generateBtn"></button></div>
+          <div class="tv-out" id="tv-fnr-g"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-t="kidTitle"></h2>
+      <div class="tv-grid">
+        <div class="tv-col">
+          <div class="tv-h" data-t="validate"></div>
+          <div class="tv-fields"><div class="form-row"><div class="form-group"><label for="tv-kid-in" data-t="kidLabel"></label><input id="tv-kid-in" type="text" placeholder="123456789" autocomplete="off" inputmode="numeric"></div><div class="form-group" style="max-width:120px"><label for="tv-kid-va" data-t="algo"></label><select id="tv-kid-va"><option value="mod10">MOD10</option><option value="mod11">MOD11</option></select></div></div></div>
+          <div class="tv-btn"><button class="btn btn-primary" onclick="tvKidValidate()" data-t="validateBtn"></button></div>
+          <div class="tv-out" id="tv-kid-v"></div>
+        </div>
+        <div class="tv-sep"></div>
+        <div class="tv-col">
+          <div class="tv-h" data-t="generate"></div>
+          <div class="tv-fields"><div class="form-row"><div class="form-group"><label for="tv-kid-base" data-t="kidBase"></label><input id="tv-kid-base" type="text" placeholder="12345" autocomplete="off" inputmode="numeric"></div><div class="form-group" style="max-width:76px"><label for="tv-kid-len" data-t="kidLen"></label><input id="tv-kid-len" type="number" value="10" min="2" max="25"></div><div class="form-group" style="max-width:110px"><label for="tv-kid-ga" data-t="algo"></label><select id="tv-kid-ga"><option value="mod10">MOD10</option><option value="mod11">MOD11</option></select></div></div></div>
+          <div class="tv-btn"><button class="btn btn-primary" onclick="tvKidGenerate()" data-t="generateBtn"></button></div>
+          <div class="tv-out" id="tv-kid-g"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-t="accTitle"></h2>
+      <div class="tv-grid">
+        <div class="tv-col">
+          <div class="tv-h" data-t="validate"></div>
+          <div class="tv-fields"><div class="form-group"><label for="tv-acc-in" data-t="accLabel"></label><input id="tv-acc-in" type="text" placeholder="1234 56 78901 / NO93 8601 1117 947" maxlength="22" autocomplete="off"></div></div>
+          <div class="tv-btn"><button class="btn btn-primary" onclick="tvAccValidate()" data-t="validateBtn"></button></div>
+          <div class="tv-out" id="tv-acc-v"></div>
+        </div>
+        <div class="tv-sep"></div>
+        <div class="tv-col">
+          <div class="tv-h" data-t="generate"></div>
+          <div class="tv-fields"><div class="tv-note" data-t="accGenNote"></div></div>
+          <div class="tv-btn"><button class="btn btn-primary" onclick="tvAccGenerate()" data-t="generateBtn"></button></div>
+          <div class="tv-out" id="tv-acc-g"></div>
+        </div>
+      </div>
+    </div>
 
-      <p>
-        Genererte organisasjonsnummer er helt tilfeldige tall som
-        tilfredsstiller formelle vilkår til hvordan organisasjonsnumre skal
-        utformes. De kan tilhøre faktiske eksisterende selskap, men de kan også
-        være ubrukte. Behovet for å generere slike numre er, blant annet, for å
-        ha som test-data når man videreutvikler regnskapssystemer.
-      </p>
-    </section>
+    <div class="tv-foot" data-t="foot"></div>
+  </main>
 
-    <section>
-      <h2>Generer fødselsnummer</h2>
-      <p>
-        <label for="fnr_type">Hva slags type fødselsnummer vil du ha?</label>
-        <select name="fnr_type" id="fnr_type">
-          <option value="fnr">Fødselsnummer</option>
-          <option value="dnr">D-nummer</option>
-          <option value="hnr">H-nummer</option>
-          <option value="fhnr">FH-nummer</option>
-        </select>
-        <select name="gender" id="gender">
-          <option value="female">Female</option>
-          <option value="male">Male</option>
-        </select>
-      </p>
+  <script>
+// ── Texts (Norwegian / English) ────────────────────────────────────────────────
+const T = {
+  no: {
+    title: '🔢 Testverdier', count: 'Antall per klikk', langBtn: 'English',
+    intro: 'Lag og sjekk norske testverdier for utvikling og testing: organisasjonsnummer, syntetiske fødselsnummer og D-nummer, KID, kontonummer og IBAN, og postnummer. Alt regnes ut i nettleseren din — ingenting du skriver sendes til oss.',
+    validate: 'Valider', generate: 'Generer testdata', validateBtn: 'Valider', generateBtn: 'Generer',
+    copy: 'Kopier', copied: 'Kopiert', copyAll: 'Kopier alle', csv: 'Last ned CSV',
+    postTitle: '📮 Postnummer → Kommune', postLabel: 'Postnummer', postUnknown: 'Ukjent postnummer', postFail: 'Oppslag feilet',
+    orgTitle: '🏢 Organisasjonsnummer', orgLabel: 'Orgnummer (9 siffer)', orgNeed9: 'Orgnummer må være 9 siffer',
+    orgOk: '✓ {n} er et gyldig organisasjonsnummer', orgBad: '✗ {n} er ugyldig (kontrollsiffer stemmer ikke)',
+    orgGenNote: 'Sjekkes mot Enhetsregisteret i Brønnøysund: du får bare nummer som ikke er i bruk av noen virksomhet.',
+    brregLooking: 'Slår opp i Brønnøysund…', brregChecking: 'Sjekker mot Brønnøysund… {i}/{n}',
+    brregMain: 'Registrert i Enhetsregisteret: {name} ({form})', brregSub: 'Registrert som underenhet: {name}',
+    brregNone: 'Ikke registrert i Enhetsregisteret.', brregGone: 'Slettet fra Enhetsregisteret{date}.',
+    brregFail: 'Kunne ikke slå opp i Brønnøysund akkurat nå.', brregFree: 'Ikke i bruk i Enhetsregisteret',
+    brregUnchecked: 'Kunne ikke sjekkes mot Brønnøysund — kan være i bruk',
+    stActive: 'aktiv', stBankrupt: 'konkurs', stWinding: 'under avvikling', stForced: 'under tvangsavvikling',
+    fnrTitle: '🪪 Fødselsnummer', fnrLabel: 'Fødselsnummer / D-nummer / H-nummer (11 siffer)',
+    fnrNeed11: 'Må være 11 siffer (fikk {n})', fnrBadInd: '✗ Ugyldig individnummer',
+    fnrBadCtrl: '✗ Ugyldig kontrollsiffer (forventet {e}, fikk {g})', fnrBadDate: '✗ Ugyldig fødselsdato',
+    fnrOk: '✓ Gyldig {kind}', fnrFh: '✓ Gyldig FH-nummer (felles hjelpenummer, ingen fødselsdato)',
+    kFnr: 'fødselsnummer', kDnr: 'D-nummer', kHnr: 'H-nummer', synthetic: 'syntetisk (testnummer)',
+    born: 'Født {d}', male: 'Mann', female: 'Kvinne', sex: 'Kjønn', sexAny: 'Tilfeldig', type: 'Type',
+    synFnr: 'Syntetisk fødselsnummer', synDnr: 'Syntetisk D-nummer', birthOpt: 'Fødselsdato (valgfri)',
+    birthRange: 'Fødselsdato må være mellom 1900 og i dag',
+    synNote: 'Syntetisk: måneden er lagt til 80 (samme ordning som Skatteetatens testmiljø Tenor), så nummeret tilhører aldri en virkelig person. Uten fødselsdato velges en tilfeldig.',
+    kidTitle: '💳 KID-nummer', kidLabel: 'KID (2–25 siffer)', algo: 'Algoritme', kidBase: 'Start (valgfri)', kidLen: 'Lengde',
+    kidNeed: 'KID må være 2–25 siffer', kidOk: '✓ {n} er gyldig ({a})', kidBad: '✗ {n} er ugyldig ({a})',
+    kidBadCombo: 'Startsifrene og lengden gir ikke et gyldig MOD11-nummer — prøv igjen eller endre dem',
+    accTitle: '🏦 Kontonummer og IBAN', accLabel: 'Kontonummer (11 siffer) eller norsk IBAN',
+    accNeed: 'Skriv et kontonummer på 11 siffer eller en norsk IBAN (NO + 13 siffer)',
+    accOk: '✓ Gyldig kontonummer', accBad: '✗ {n} er ugyldig (kontrollsiffer stemmer ikke)',
+    ibanBad: '✗ IBAN-kontrollsifrene stemmer ikke', ibanOkAccBad: '✗ IBAN-en er riktig regnet ut, men kontonummeret i den er ugyldig',
+    accGenNote: 'Gir kontonummer og IBAN for en tilfeldig norsk bank. Bankregisteret (~220 KB) hentes ved første bruk.',
+    bankLoading: 'Laster bankregister…', unknownBank: 'Ukjent bank',
+    foot: 'Kun til testing. Fødselsnummer og D-nummer som lages her er syntetiske (måned + 80) og tilhører ingen virkelig person. Organisasjonsnummer sjekkes mot Enhetsregisteret, og et nummer som ikke er registrert der nå kan likevel tas i bruk senere. KID- og kontonummer har riktige kontrollsifre, men er tilfeldige og kan tilfeldigvis finnes. Oppslag går til Bring (postnummer) og Brønnøysundregistrene (organisasjonsnummer) rett fra nettleseren din. Algoritmer fra <a href="https://github.com/Tripletex/YesCommons" target="_blank" rel="noopener">YesCommons</a> (MIT).',
+  },
+  en: {
+    title: '🔢 Norwegian test values', count: 'Values per click', langBtn: 'Norsk',
+    intro: 'Generate and check Norwegian test values for development and testing: organisation numbers, synthetic national identity numbers and D-numbers, KID, bank account numbers and IBAN, and postcodes. Everything runs in your browser — nothing you type is sent to us.',
+    validate: 'Validate', generate: 'Generate test data', validateBtn: 'Validate', generateBtn: 'Generate',
+    copy: 'Copy', copied: 'Copied', copyAll: 'Copy all', csv: 'Download CSV',
+    postTitle: '📮 Postcode → Town', postLabel: 'Postcode', postUnknown: 'Unknown postcode', postFail: 'Lookup failed',
+    orgTitle: '🏢 Organisation number', orgLabel: 'Organisation number (9 digits)', orgNeed9: 'An organisation number has 9 digits',
+    orgOk: '✓ {n} is a valid organisation number', orgBad: '✗ {n} is invalid (check digit does not match)',
+    orgGenNote: 'Checked against the Central Coordinating Register (Brønnøysund): you only get numbers no business uses.',
+    brregLooking: 'Looking it up in Brønnøysund…', brregChecking: 'Checking against Brønnøysund… {i}/{n}',
+    brregMain: 'Registered: {name} ({form})', brregSub: 'Registered as a sub-unit: {name}',
+    brregNone: 'Not registered in the Central Coordinating Register.', brregGone: 'Deleted from the register{date}.',
+    brregFail: 'Could not look it up in Brønnøysund right now.', brregFree: 'Not used in the register',
+    brregUnchecked: 'Could not be checked against Brønnøysund — may be in use',
+    stActive: 'active', stBankrupt: 'bankrupt', stWinding: 'being wound up', stForced: 'compulsory winding-up',
+    fnrTitle: '🪪 National identity number', fnrLabel: 'National identity number / D-number / H-number (11 digits)',
+    fnrNeed11: 'Must be 11 digits (got {n})', fnrBadInd: '✗ Invalid individual number',
+    fnrBadCtrl: '✗ Invalid check digits (expected {e}, got {g})', fnrBadDate: '✗ Invalid date of birth',
+    fnrOk: '✓ Valid {kind}', fnrFh: '✓ Valid FH-number (common help number, no date of birth)',
+    kFnr: 'national identity number', kDnr: 'D-number', kHnr: 'H-number', synthetic: 'synthetic (test number)',
+    born: 'Born {d}', male: 'Male', female: 'Female', sex: 'Gender', sexAny: 'Random', type: 'Type',
+    synFnr: 'Synthetic identity number', synDnr: 'Synthetic D-number', birthOpt: 'Date of birth (optional)',
+    birthRange: 'The date of birth must be between 1900 and today',
+    synNote: 'Synthetic: 80 is added to the month (the scheme the Norwegian Tax Administration\'s test environment Tenor uses), so the number never belongs to a real person. Without a date of birth a random one is used.',
+    kidTitle: '💳 KID number (payment reference)', kidLabel: 'KID (2–25 digits)', algo: 'Algorithm', kidBase: 'Start (optional)', kidLen: 'Length',
+    kidNeed: 'A KID has 2–25 digits', kidOk: '✓ {n} is valid ({a})', kidBad: '✗ {n} is invalid ({a})',
+    kidBadCombo: 'These start digits and length give no valid MOD11 number — try again or change them',
+    accTitle: '🏦 Bank account number and IBAN', accLabel: 'Account number (11 digits) or Norwegian IBAN',
+    accNeed: 'Enter an 11-digit account number or a Norwegian IBAN (NO + 13 digits)',
+    accOk: '✓ Valid account number', accBad: '✗ {n} is invalid (check digit does not match)',
+    ibanBad: '✗ The IBAN check digits do not match', ibanOkAccBad: '✗ The IBAN is calculated correctly, but the account number in it is invalid',
+    accGenNote: 'Gives an account number and IBAN for a random Norwegian bank. The bank register (~220 KB) loads on first use.',
+    bankLoading: 'Loading bank register…', unknownBank: 'Unknown bank',
+    foot: 'For testing only. Identity numbers and D-numbers made here are synthetic (month + 80) and belong to no real person. Organisation numbers are checked against the Central Coordinating Register; a number that is free today may still be used later. KID and account numbers have correct check digits but are random and could happen to exist. Lookups go to Bring (postcodes) and the Brønnøysund Register Centre (organisation numbers) straight from your browser. Algorithms from <a href="https://github.com/Tripletex/YesCommons" target="_blank" rel="noopener">YesCommons</a> (MIT).',
+  },
+};
+let LANG = 'no';
+try { LANG = localStorage.getItem('tv-lang') || ''; } catch (e) { LANG = ''; }
+if (!T[LANG]) LANG = /^(nb|nn|no)\b/i.test(navigator.language || '') ? 'no' : 'en';
+function t(k, v) { let s = (T[LANG][k] ?? T.no[k] ?? k); for (const [a, b] of Object.entries(v || {})) s = s.split('{' + a + '}').join(b); return s; }
+function tvApplyLang() {
+  document.documentElement.lang = LANG === 'no' ? 'no' : 'en';
+  document.title = LANG === 'no' ? 'Testverdier' : 'Norwegian test values';
+  document.querySelectorAll('[data-t]').forEach(el => {
+    const v = t(el.dataset.t);
+    if (el.dataset.t === 'foot') el.innerHTML = v; else el.textContent = v;
+  });
+  document.getElementById('tv-lang').textContent = t('langBtn');
+  document.querySelectorAll('.tv-out').forEach(el => { el.innerHTML = ''; });   // results are in the old language
+  document.getElementById('tv-post-out').textContent = '';
+}
+function tvToggleLang() {
+  LANG = LANG === 'no' ? 'en' : 'no';
+  try { localStorage.setItem('tv-lang', LANG); } catch (e) { /* private mode: just this visit */ }
+  tvApplyLang();
+}
 
-      <p>
-        <span class="js-fnr"></span>
-      </p>
+// ── Small helpers ──────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function msg(id, cls, text) { const el = $(id); el.innerHTML = `<span class="${cls}">${esc(text)}</span>`; return el; }
+function count() { return parseInt($('tv-count').value, 10) || 1; }
+function copyBtn(value) {
+  return `<button class="btn tv-mini" onclick="tvCopy(this, ${esc(JSON.stringify(value))})">${esc(t('copy'))}</button>`;
+}
+function tvCopy(btn, value) {
+  try { navigator.clipboard.writeText(value); btn.textContent = t('copied'); setTimeout(() => { btn.textContent = t('copy'); }, 1200); } catch (e) { /* no clipboard */ }
+}
+// One value: big, with a copy button and optional lines under it. Several: a list + copy all + CSV (all columns).
+function show(id, rows, cols, sub) {
+  const el = $(id);
+  if (rows.length === 1) {
+    const r = rows[0];
+    el.innerHTML = `<div><span class="tv-val">${esc(r[cols[0]])}</span>${copyBtn(String(r[cols[0]]))}</div>` +
+      (sub ? sub(r).filter(Boolean).map(s => `<div class="tv-sub">${s}</div>`).join('') : '');
+    return;
+  }
+  const list = rows.map(r => r[cols[0]]).join('\n');
+  el.innerHTML = `<textarea class="tv-list" rows="${Math.min(rows.length, 8)}" readonly>${esc(list)}</textarea>` +
+    `<div class="tv-row"><button class="btn" data-k="all">${esc(t('copyAll'))}</button><button class="btn" data-k="csv">${esc(t('csv'))}</button></div>`;
+  el.querySelector('[data-k="all"]').onclick = e => tvCopyAll(e.target, list);
+  el.querySelector('[data-k="csv"]').onclick = () => tvCsv(id.replace(/^tv-|-g$/g, ''), rows, cols);
+}
+function tvCopyAll(btn, text) {
+  try { navigator.clipboard.writeText(text); btn.textContent = t('copied'); setTimeout(() => { btn.textContent = t('copyAll'); }, 1200); } catch (e) { /* no clipboard */ }
+}
+function tvCsv(name, rows, cols) {
+  const q = v => /[",;\n]/.test(String(v ?? '')) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v ?? '');
+  const text = [cols.join(';'), ...rows.map(r => cols.map(c => q(r[c])).join(';'))].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' }));
+  a.download = `testverdier-${name}-${rows.length}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function fmtDate(iso) { if (!iso) return ''; const [y, m, d] = String(iso).slice(0, 10).split('-'); return esc(`${d}.${m}.${y}`); }
 
-      <button class="js-gen-fnr">Generer fødselsnummer</button>
+// ── Check digits (ported from https://github.com/Tripletex/YesCommons, MIT) ────
+// Luhn / MOD10 / MOD11 primitives
+function _luhn1(base, len) {
+  let s = base.replace(/[^0-9]/g, '');
+  const iters = len - s.length - 1;  // pre-compute — loop condition must not change as s grows
+  for (let i = 0; i < iters; i++) s += Math.floor(Math.random() * 10);
+  return s;
+}
+function _luhn2(s)    { return s.split('').map(Number).reverse(); }
+function _luhn3m10(a) {
+  let tog = true;
+  return a.map(d => { if (tog) { const x=d*2; tog=false; return x>9?Math.floor(x/10)+(x%10):x; } tog=true; return d; });
+}
+function _luhn3m11(a) { return a.map((d,i) => d * ((i%6)+2)); }
+function _luhn4(a)    { return a.reduce((s,v)=>s+v,0); }
+function _l5m10(n)    { const f=10-(n%10); return f===10?'0':String(f); }
+function _l5m11(n)    { const f=11-(n%11); return f===10?'-':f===11?'0':String(f); }
 
-      <p>
-        Genererte fødselsnummer er helt tilfeldige tall som tilfredsstiller
-        formelle vilkår til hvordan fødselsnummer skal utformes. De kan tilhøre
-        faktiske eksisterende personer, men de kan også være ubrukte. Behovet
-        for å generere slike numre er, blant annet, for å ha som test-data når
-        man videreutvikler regnskapssystemer. NB! Et fødselsnummer består av
-        elleve sifre fordelt på to hoveddeler: fødselsdato (seks sifre) og
-        personnummer (fem sifre).
-      </p>
-    </section>
+function _mod10(base, len) { const s=_luhn1(base,len); return s+_l5m10(_luhn4(_luhn3m10(_luhn2(s)))); }
+function _mod11(base, len) { const s=_luhn1(base,len); return s+_l5m11(_luhn4(_luhn3m11(_luhn2(s)))); }
 
-    <section>
-      <h2>Generer bankkontonummer</h2>
-      <p>
-        <span class="js-kontonr"></span>
-      </p>
-      <select name="bankregistry-list" id="bankregistry">
-        Bankliste
-      </select>
-      <script>
-        fetch('bankregistry.json')
-          .then(file => file.json())
-          .then(bankRegistry => {
-            const bankRegistrySelect = document.getElementById('bankregistry');
-            for (const registry of bankRegistry) {
-              const option = document.createElement('option')
-              option.value = registry['Bank identifier']
-              option.textContent = `${registry.Bank} - ${registry['Bank identifier']}`
-              bankRegistrySelect.append(option)
-            }
-          })
-      </script>
-      <button class="js-gen-kontonr">Generer</button>
+function _chkMod11(num) {
+  const n = 11 - (_luhn4(_luhn3m11(_luhn2(num.slice(0,-1)))) % 11);
+  const c = num.slice(-1);
+  return c==='-'?n===10 : c==='0'?n===11 : n===parseInt(c);
+}
+function _chkMod10(num) {
+  const n = 10 - (_luhn4(_luhn3m10(_luhn2(num.slice(0,-1)))) % 10);
+  return n===parseInt(num.slice(-1));
+}
 
-      <p>
-        Genererte bankkontonummer er helt tilfeldige tall som tilfredsstiller
-        formelle vilkår til hvordan bankkontonumre skal utformes. De kan tilhøre
-        faktiske eksisterende kontoer, men de kan også være ubrukte. Behovet for
-        å generere slike numre er, blant annet, for å ha som test-data når man
-        videreutvikler regnskapssystemer.
-      </p>
-    </section>
 
-    <section>
-      <h2>Generer KID-nummer</h2>
-      <p>
-        <label for="kidnummer">Fakturanummer/Kundenummer</label>
-        <input type="text" name="kidnummer" id="kidNumberBase" />
-      </p>
-      <p>
-        <label for="kidlengde">Lengde på KID-nummmer</label>
-        <input type="text" name="kidlengde" id="kidNumberLength" />
-      </p>
+function _isLeap(y)  { return (y%4===0&&y%100!==0)||y%400===0; }
+function _fnrCtrl(p9) {
+  const w1=[3,7,6,1,8,9,4,5,2], w2=[5,4,3,2,7,6,5,4,3,2];
+  function ctrl(s, w) {
+    let sum=0; for (let i=0;i<s.length;i++) sum+=parseInt(s[i])*w[i];
+    const m=11-(sum%11); return m===10?null:String(m===11?0:m);
+  }
+  const k1=ctrl(p9,w1); if (!k1) return null;
+  const k2=ctrl(p9+k1,w2); if (!k2) return null;
+  return k1+k2;
+}
+function _validBd(b) {
+  if (b.length!==6) return false;
+  const d=+b.slice(0,2), m=+b.slice(2,4);
+  if (d<1||d>31||m<1||m>12) return false;
+  return d <= [0,31,29,31,30,31,30,31,31,30,31,30,31][m];
+}
 
-      <p>
-        <label for="modulo">Modulus: </label>
-        <select name="modulo" id="modulo_generate">
-          <option value="mod10">MOD 10</option>
-          <option value="mod11">MOD 11</option>
-        </select>
-      </p>
-      <p>
-        <span class="js-kid-nummer"></span>
-      </p>
+// ── Postcode ───────────────────────────────────────────────────────────────────
+async function tvPostal(val) {
+  const el = $('tv-post-out');
+  if (!/^\d{4}$/.test(val || '')) { el.textContent = ''; return; }
+  el.className = ''; el.textContent = '…';
+  try {
+    const d = await (await fetch(`https://fraktguide.bring.no/fraktguide/api/postalCode.json?pnr=${val}&country=NO`)).json();
+    el.className = d.valid ? 'tv-ok' : 'tv-bad';
+    el.textContent = d.valid ? `→ ${d.result}` : t('postUnknown');
+  } catch (e) { el.className = 'tv-bad'; el.textContent = t('postFail'); }
+}
 
-      <button class="js-gen-kid">Generer</button>
+// ── Organisation number + Brønnøysund ───────────────────────────────────────────
+function _genOrgnr() { for (;;) { const n = _mod11('', 9); if (n[0] !== '0' && n.slice(-1) !== '-') return n; } }
+const BRREG = 'https://data.brreg.no/enhetsregisteret/api';
+// {status: 'main'|'sub'|'gone'|'free', data} — throws when Brønnøysund cannot be reached.
+async function brreg(orgnr) {
+  for (const kind of ['enheter', 'underenheter']) {
+    const r = await fetch(`${BRREG}/${kind}/${orgnr}`, { headers: { Accept: 'application/json' } });
+    if (r.status === 200) return { status: kind === 'enheter' ? 'main' : 'sub', data: await r.json() };
+    if (r.status === 410) { let d = {}; try { d = await r.json(); } catch (e) { /* no body */ } return { status: 'gone', data: d }; }
+    if (r.status !== 404) throw new Error('brreg ' + r.status);
+  }
+  return { status: 'free', data: {} };
+}
+function brregText(b) {
+  const d = b.data || {};
+  if (b.status === 'free') return [t('brregNone'), 'tv-sub'];
+  if (b.status === 'gone') return [t('brregGone', { date: d.slettedato ? ' ' + fmtDate(d.slettedato) : '' }), 'tv-warn'];
+  const st = d.slettedato ? t('brregGone', { date: ' ' + fmtDate(d.slettedato) })
+    : d.konkurs ? t('stBankrupt') : d.underTvangsavviklingEllerTvangsopplosning ? t('stForced')
+    : d.underAvvikling ? t('stWinding') : t('stActive');
+  const name = esc(d.navn || '');
+  return [b.status === 'sub' ? t('brregSub', { name }) + ` — ${st}`
+    : t('brregMain', { name, form: esc((d.organisasjonsform || {}).beskrivelse || '') }) + ` — ${st}`, 'tv-warn'];
+}
+async function tvOrgValidate() {
+  const n = $('tv-org-in').value.replace(/\s/g, '');
+  if (!/^\d{9}$/.test(n)) return msg('tv-org-v', 'tv-bad', t('orgNeed9'));
+  if (!_chkMod11(n)) return msg('tv-org-v', 'tv-bad', t('orgBad', { n }));
+  const el = $('tv-org-v');
+  el.innerHTML = `<div class="tv-ok">${esc(t('orgOk', { n }))}</div><div class="tv-sub">${esc(t('brregLooking'))}</div>`;
+  try {
+    const [text, cls] = brregText(await brreg(n));
+    el.innerHTML = `<div class="tv-ok">${esc(t('orgOk', { n }))}</div><div class="${cls}" style="font-size:0.82rem;margin-top:3px">${text}</div>`;
+  } catch (e) {
+    el.innerHTML = `<div class="tv-ok">${esc(t('orgOk', { n }))}</div><div class="tv-sub">${esc(t('brregFail'))}</div>`;
+  }
+}
+// A free number: draw until Brønnøysund knows neither a unit nor a sub-unit with it (a handful of draws at most).
+async function freeOrgnr() {
+  for (let i = 0; i < 6; i++) {
+    const n = _genOrgnr();
+    try { if ((await brreg(n)).status === 'free') return { orgnr: n, checked: 'yes' }; }
+    catch (e) { return { orgnr: n, checked: 'no' }; }
+  }
+  return { orgnr: _genOrgnr(), checked: 'no' };
+}
+async function tvOrgGenerate() {
+  const total = count(), out = [];
+  const el = $('tv-org-g');
+  let next = 0, done = 0;
+  el.innerHTML = `<span class="tv-sub">${esc(t('brregChecking', { i: 0, n: total }))}</span>`;
+  const worker = async () => {
+    while (next < total) {
+      next++;
+      out.push(await freeOrgnr());
+      done++;
+      if (total > 1) el.innerHTML = `<span class="tv-sub">${esc(t('brregChecking', { i: done, n: total }))}</span>`;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(total, 6) }, worker));
+  show('tv-org-g', out, ['orgnr', 'checked'], r => [r.checked === 'yes' ? esc(t('brregFree')) : `<span class="tv-warn">${esc(t('brregUnchecked'))}</span>`]);
+}
 
-      <p>
-        Her kan du generere kid-nummer basert på et fakturanummer, kundenummer
-        eller lignende. Hvis man lar feltene over stå blankt blir det generert
-        et tilfeldig KID-nummer. Man kan også spesifisere ønsket kid-lengde og
-        da blir det generert utifra dette.
-      </p>
-    </section>
+// ── National identity number ───────────────────────────────────────────────────
+// The century from the individual number (Skatteetaten's ranges); null when the combination is impossible.
+function century(yy, ind) {
+  if (ind <= 499) return 1900;
+  if (ind <= 749 && yy >= 54) return 1800;
+  if (yy <= 39) return 2000;
+  if (ind >= 900 && yy >= 40) return 1900;
+  return null;
+}
+function tvFnrValidate() {
+  const n = $('tv-fnr-in').value.replace(/\s/g, '');
+  if (!/^\d{11}$/.test(n)) return msg('tv-fnr-v', 'tv-bad', t('fnrNeed11', { n: n.length }));
+  const exp = _fnrCtrl(n.slice(0, 9));
+  if (!exp) return msg('tv-fnr-v', 'tv-bad', t('fnrBadInd'));
+  if (n.slice(9) !== exp) return msg('tv-fnr-v', 'tv-bad', t('fnrBadCtrl', { e: exp, g: n.slice(9) }));
+  if (n[0] === '8' || n[0] === '9') return msg('tv-fnr-v', 'tv-ok', t('fnrFh'));
+  let d = +n.slice(0, 2), m = +n.slice(2, 4);
+  const yy = +n.slice(4, 6), ind = +n.slice(6, 9);
+  const syn = m > 80; if (syn) m -= 80;
+  const dnr = d > 40; if (dnr) d -= 40;
+  const hnr = !syn && m > 40; if (hnr) m -= 40;
+  const c = century(yy, ind);
+  const y = c === null ? null : c + yy;
+  const okDate = y !== null && m >= 1 && m <= 12 && d >= 1 &&
+    d <= [0, 31, _isLeap(y) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m];
+  if (!okDate) return msg('tv-fnr-v', 'tv-bad', t('fnrBadDate'));
+  const kind = t(dnr ? 'kDnr' : hnr ? 'kHnr' : 'kFnr') + (syn ? ' — ' + t('synthetic') : '');
+  const born = `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`;
+  $('tv-fnr-v').innerHTML = `<div class="tv-ok">${esc(t('fnrOk', { kind }))}</div>` +
+    `<div class="tv-sub">${esc(t('born', { d: born }))} · ${esc(t(ind % 2 ? 'male' : 'female'))}</div>`;
+}
+// One synthetic number (month + 80; D-number also day + 40) for a given or random date and gender.
+function synFnr(type, sex, isoDate) {
+  for (let tries = 0; tries < 400; tries++) {
+    let y, mo, dy;
+    if (isoDate) { [y, mo, dy] = isoDate.split('-').map(Number); }
+    else {
+      y = 1940 + Math.floor(Math.random() * 65); mo = 1 + Math.floor(Math.random() * 12);
+      dy = 1 + Math.floor(Math.random() * [0, 31, _isLeap(y) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo]);
+    }
+    const yy = y % 100;
+    const [lo, hi] = y >= 2000 ? [500, 999] : (yy >= 40 && Math.random() < 0.2) ? [900, 999] : [0, 499];
+    let ind = lo + Math.floor(Math.random() * (hi - lo + 1));
+    const s = sex === 'any' ? (Math.random() < 0.5 ? 'male' : 'female') : sex;
+    if (s === 'male' && ind % 2 === 0) ind = ind === hi ? ind - 1 : ind + 1;
+    if (s === 'female' && ind % 2 === 1) ind = ind - 1;
+    const base = String(type === 'dnr' ? dy + 40 : dy).padStart(2, '0') + String(mo + 80) + String(yy).padStart(2, '0') + String(ind).padStart(3, '0');
+    const c = _fnrCtrl(base);
+    if (c) return { number: base + c, born: `${String(dy).padStart(2, '0')}.${String(mo).padStart(2, '0')}.${y}`, gender: t(s) };
+  }
+  return null;
+}
+function tvFnrGenerate() {
+  const iso = $('tv-fnr-date').value;
+  if (iso) { const y = +iso.slice(0, 4); if (y < 1900 || iso > new Date().toISOString().slice(0, 10)) return msg('tv-fnr-g', 'tv-bad', t('birthRange')); }
+  const type = $('tv-fnr-type').value, sex = $('tv-fnr-sex').value;
+  const rows = [];
+  for (let i = 0; i < count(); i++) { const r = synFnr(type, sex, iso); if (r) rows.push(r); }
+  if (!rows.length) return msg('tv-fnr-g', 'tv-bad', t('fnrBadDate'));
+  show('tv-fnr-g', rows, ['number', 'born', 'gender'], r => [`${esc(t('born', { d: r.born }))} · ${esc(r.gender)}`]);
+}
 
-    <section>
-      <h2>Valider kontonummer</h2>
-      <p>
-        <input
-          type="text"
-          name="kontonummer"
-          id="accountnumber"
-          placeholder="Fyll inn kontonummer her"
-        />
-      </p>
-      <span id="accont_validation_result"></span>
-      <br />
-      <button class="js-val-kontonr">Valider</button>
+// ── KID ────────────────────────────────────────────────────────────────────────
+function tvKidValidate() {
+  const n = $('tv-kid-in').value.replace(/\s/g, ''), a = $('tv-kid-va').value;
+  if (!/^\d{2,25}$/.test(n) && !/^\d{1,24}-$/.test(n)) return msg('tv-kid-v', 'tv-bad', t('kidNeed'));
+  const ok = a === 'mod11' ? _chkMod11(n) : /^\d+$/.test(n) && _chkMod10(n);
+  msg('tv-kid-v', ok ? 'tv-ok' : 'tv-bad', t(ok ? 'kidOk' : 'kidBad', { n, a: a.toUpperCase() }));
+}
+function tvKidGenerate() {
+  const base = $('tv-kid-base').value.replace(/\D/g, ''), a = $('tv-kid-ga').value;
+  const len = Math.max(2, Math.min(25, parseInt($('tv-kid-len').value, 10) || 10));
+  if (base.length >= len) return msg('tv-kid-g', 'tv-bad', t('kidNeed'));
+  const rows = [];
+  for (let i = 0; i < count(); i++) {
+    let n = null;
+    for (let k = 0; k < 30 && !n; k++) { const x = a === 'mod11' ? _mod11(base, len) : _mod10(base, len); if (x.slice(-1) !== '-') n = x; }
+    if (n) rows.push({ kid: n });
+  }
+  if (!rows.length) return msg('tv-kid-g', 'tv-bad', t('kidBadCombo'));
+  show('tv-kid-g', rows, ['kid']);
+}
 
-      <p>
-        Du kan bruke dette feltet til å validere et kontonummer for å finne ut
-        om det er gyldig.
-      </p>
-    </section>
+// ── Account number + IBAN ──────────────────────────────────────────────────────
+let _bankReg = null;
+async function bankReg() { if (!_bankReg) _bankReg = await (await fetch('bankregistry.json')).json(); return _bankReg; }
+function bankOf(acc) { const e = (_bankReg || []).find(x => x['Bank identifier'] === acc.slice(0, 4)); return e ? { bank: e.Bank, bic: e.BIC } : { bank: t('unknownBank'), bic: '' }; }
+// ISO 13616: NO + 2 check digits + the 11-digit account; checked with mod 97 on the rearranged number.
+function mod97(s) { let r = 0; for (const ch of s) r = (r * 10 + Number(ch)) % 97; return r; }
+function ibanDigits(s) { return s.toUpperCase().replace(/[A-Z]/g, ch => String(ch.charCodeAt(0) - 55)); }
+function toIban(acc) { const k = 98 - mod97(ibanDigits(acc + 'NO00')); return 'NO' + String(k).padStart(2, '0') + acc; }
+function prettyIban(i) { return i.replace(/(.{4})/g, '$1 ').trim(); }
+function prettyAcc(a) { return `${a.slice(0, 4)} ${a.slice(4, 6)} ${a.slice(6)}`; }
+async function tvAccValidate() {
+  const raw = $('tv-acc-in').value.replace(/[\s.]/g, '').toUpperCase();
+  let acc;
+  try { await bankReg(); } catch (e) { /* bank name is a bonus */ }
+  if (/^NO\d{13}$/.test(raw)) {
+    if (mod97(ibanDigits(raw.slice(4) + raw.slice(0, 4))) !== 1) return msg('tv-acc-v', 'tv-bad', t('ibanBad'));
+    acc = raw.slice(4);
+    if (!_chkMod11(acc)) return msg('tv-acc-v', 'tv-bad', t('ibanOkAccBad'));
+  } else if (/^\d{11}$/.test(raw)) {
+    acc = raw;
+    if (!_chkMod11(acc)) return msg('tv-acc-v', 'tv-bad', t('accBad', { n: raw }));
+  } else return msg('tv-acc-v', 'tv-bad', t('accNeed'));
+  const { bank, bic } = bankOf(acc);
+  $('tv-acc-v').innerHTML = `<div class="tv-ok">${esc(t('accOk'))} — ${esc(bank)}${bic ? ' (BIC ' + esc(bic) + ')' : ''}</div>` +
+    `<div class="tv-sub">${esc(prettyAcc(acc))} · IBAN ${esc(prettyIban(toIban(acc)))}</div>`;
+}
+async function tvAccGenerate() {
+  const el = $('tv-acc-g');
+  el.innerHTML = `<span class="tv-sub">${esc(t('bankLoading'))}</span>`;
+  let reg;
+  try { reg = await bankReg(); } catch (e) { return msg('tv-acc-g', 'tv-bad', t('postFail')); }
+  const rows = [];
+  for (let i = 0; i < count(); i++) {
+    for (let k = 0; k < 30; k++) {
+      const e = reg[Math.floor(Math.random() * reg.length)];
+      const n = _mod11(e['Bank identifier'], 11);
+      if (n.slice(-1) !== '-') { rows.push({ account: n, iban: toIban(n), bank: e.Bank, bic: e.BIC }); break; }
+    }
+  }
+  show('tv-acc-g', rows, ['account', 'iban', 'bank', 'bic'],
+    r => [`IBAN <span style="font-family:var(--mono,monospace)">${esc(prettyIban(r.iban))}</span> ${copyBtn(r.iban)}`, `${esc(r.bank)} · BIC ${esc(r.bic)}`]);
+}
 
-    <section>
-      <h2>Valider fødselsnummer</h2>
-      <p>
-        <input
-          type="text"
-          name="fødselsnummer"
-          id="fnr_validation"
-          placeholder="Fyll inn fødselsnummer her"
-        />
-      </p>
-      <span id="fnr_validation_result"></span>
-      <br />
-      <button class="js-val-fnr">Valider</button>
-
-      <p>
-        Du kan bruke dette feltet til å validere et
-        fødselsnummer/D-nummer/H-nummer/FH-nummer for å finne ut om det er
-        gyldig.
-      </p>
-      <p>
-        NB! Denne validatoren gir ikke en 100% garanti, for selv om validatoren
-        kan si at nummeret er ugyldig - så er det i et par prosent av tilfellene
-        ikke sant. Grunnen til dette er at Folkeregisteret har gått tom for
-        fødselsnummere på den gitte datoen.
-      </p>
-    </section>
-
-    <section>
-      <h2>Valider KID-nummmer</h2>
-      <p>
-        <input
-          type="text"
-          name="kidNumber"
-          id="kidNumberValidation"
-          placeholder="Fyll inn kidnummer her"
-        />
-      </p>
-
-      <p>
-        <label for="modulo">Modulus: </label>
-        <select name="modulo" id="modulo_validate">
-          <option value="mod10">MOD 10</option>
-          <option value="mod11">MOD 11</option>
-        </select>
-      </p>
-
-      <span id="kidr_validation_result"></span>
-      <br />
-      <button class="js-val-kidnr">Valider</button>
-
-      <p>
-        Du kan bruke dette feltet til å validere et kidnummer for å finne ut om
-        det er gyldig.
-      </p>
-    </section>
-
-    <section>
-      <h2>Oppslag postnummer</h2>
-      <input placeholder="Postnummer" type="number" name="postnummer" />
-      <input placeholder="Kommune" type="text" name="kommune" readonly />
-
-      <p>
-        Disse oppslagene er basert på data-kildene hos
-        <a
-          href="https://www.bring.no/radgivning/sende-noe/adressetjenester/postnummer"
-          >bring.no</a
-        >
-        og blir ikke automatisk oppdatert. Sist oppdatering var 1.1.2020. Du kan
-        <a href="https://github.com/Tripletex/YesCommons"
-          >opprette en sak eller sende en pull</a
-        >
-        request hvis dataene er foreldet.
-      </p>
-    </section>
-
-    <footer>
-      Powered by <a href="https://tripletex.no">Tripletex</a>™️, inspired by
-      <a href="https://github.com/bekkopen/NoCommons">NoCommons</a>
-    </footer>
-
-    <script async src="dist/bundle.js"></script>
-  </body>
+$('tv-fnr-date').max = new Date().toISOString().slice(0, 10);
+tvApplyLang();
+  </script>
+</body>
 </html>
