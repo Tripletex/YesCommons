@@ -3,7 +3,30 @@
 An npm module collection of useful tools for testing and troubleshooting
 software in the accounting industry.
 
-See the [reference implementation](https://tripletex.github.io/YesCommons) in action.
+See the [reference page](https://tripletex.github.io/YesCommons) in action.
+
+### The reference page
+
+`index.html` is one self-contained page (inline HTML, CSS and JavaScript, no build step) that generates and
+validates Norwegian test values. It does more than the library:
+
+- **Organisasjonsnummer** — generated numbers are checked against Brønnøysund's Enhetsregisteret
+  (`data.brreg.no`) so they are not in use today; validation shows who holds a number and whether it is active.
+- **Fødselsnummer / D-nummer** — generated **synthetic** only (month + 80, the scheme Skatteetaten's test
+  environment Tenor uses; D-numbers also day + 40), so a generated number never belongs to a real person.
+  Validation recognises every kind and reads out date of birth and gender.
+- **Kontonummer and IBAN** — generate both for a random Norwegian bank from `bankregistry.json`, or validate either.
+- **KID** (MOD10/MOD11) and **postnummer → poststed** (Bring).
+- **Values per click** (1 by default; 10/50/100 give a list with copy-all and CSV download) and a
+  **Norwegian/English** toggle.
+
+Everything runs in the browser; the only outside calls are Bring's postcode API and Brønnøysund's register API,
+and the page's Content-Security-Policy allows nothing else. GitHub Pages serves it from the root of `master`
+(`.nojekyll` makes Pages serve the files as they are). Run it locally with `python -m http.server` in the repo
+root and open <http://localhost:8000>.
+
+The previous reference page, built from the npm library with webpack, is kept as `demo.html`
+(`npm run build` still uses it as its template).
 
 ### Disclaimer
 

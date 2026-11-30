@@ -26,7 +26,7 @@ module.exports = {
       localesToKeep: ['es-us', 'nb-no'],
     }),
     new HtmlWebpackPlugin({
-      template: "./index.html"
+      template: "./demo.html"
     })
   ],
   devtool: 'source-map',
