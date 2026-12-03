@@ -9,6 +9,12 @@ test('postcodes in a range and in the single-code table are found', () => {
   assert.equal(postnummer(9960), 'KIBERG')
 })
 
+test('place names keep Æ, Ø and Å', () => {
+  // Regression: the generator read Bring's Windows-1252 file as UTF-8, which stored "�".
+  assert.equal(postnummer(1670), 'KRÅKERØY')
+  assert.equal(postnummer(4128), 'FLØRLI')
+})
+
 test('an unknown postcode gives undefined', () => {
   assert.equal(postnummer(9999), undefined)
 })
