@@ -58,17 +58,19 @@ export const generateKidMod11 = (base: string, length: number) => {
  */
 export const validateKid_mod10 = (kid: string): boolean => {
   if (kid.length < MIN_KID_LENGTH || kid.length > MAX_KID_LENGTH) return false
+  if (!/^\d+$/.test(kid)) return false
 
   const controlDigit = +kid.slice(-1)
   const restOfKid = kid.substring(0, kid.length - 1)
   const reversed = luhn_step2(restOfKid)
   const weighted = luhn_step3_mod10(reversed)
   const sum = luhn_step4(weighted)
-  return 10 - (sum % 10) === controlDigit
+  // A sum that is already a multiple of 10 gives the check digit 0, not 10.
+  return (10 - (sum % 10)) % 10 === controlDigit
 }
 
 /**
- * Checks if a kid is valid based on the MOD10-algorithm.
+ * Checks if a kid is valid based on the MOD11-algorithm.
  * It works similarly to {@link mod11}; except instead of calculating
  * the control digit and appending it, the control digit is calculated
  * and checked to be equal to the control digit in the kid.
@@ -81,6 +83,7 @@ export const validateKid_mod10 = (kid: string): boolean => {
  */
 export const validateKid_mod11 = (kid: string): boolean => {
   if (kid.length < MIN_KID_LENGTH || kid.length > MAX_KID_LENGTH) return false
+  if (!/^\d+-?$/.test(kid)) return false
 
   const controlDigit = kid.slice(-1)
   const restOfKid = kid.substring(0, kid.length - 1)
