@@ -261,33 +261,34 @@ export interface SyntheticFnr {
   gender: Gender
 }
 
-/**
- * A synthetic fødselsnummer or D-number: 80 is added to the month (and for a D-number 40 to the
- * day), the scheme the Norwegian Tax Administration's test environment Tenor uses, so the number
- * never belongs to a real person. Throws a RangeError for a birth date that does not exist or is
- * outside 1900 to today.
- */
-export const generateSyntheticFnr = (
-  options: SyntheticFnrOptions = {}
+/** Year, month and day of a YYYY-MM-DD between 1900 and today; a RangeError otherwise. */
+const parseBirthDate = (
+  birthDate: string | undefined
+): [number, number, number] | null => {
+  if (birthDate === undefined) return null
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDate)
+  const [y, mo, d] = m ? [+m[1], +m[2], +m[3]] : [0, 0, 0]
+  const today = new Date().toISOString().slice(0, 10)
+  if (
+    !m ||
+    mo < 1 ||
+    mo > 12 ||
+    d < 1 ||
+    d > daysInMonth(y, mo) ||
+    y < 1900 ||
+    birthDate > today
+  )
+    throw new RangeError('The date of birth must be between 1900 and today')
+  return [y, mo, d]
+}
+
+/** A number with a date of birth: the offsets are added to the day and the month. */
+const personNumber = (
+  fixed: [number, number, number] | null,
+  wantedGender: Gender | undefined,
+  dayOffset: number,
+  monthOffset: number
 ): SyntheticFnr => {
-  const { type = 'fnr', birthDate } = options
-  let fixed: [number, number, number] | null = null
-  if (birthDate !== undefined) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDate)
-    const [y, mo, d] = m ? [+m[1], +m[2], +m[3]] : [0, 0, 0]
-    const today = new Date().toISOString().slice(0, 10)
-    if (
-      !m ||
-      mo < 1 ||
-      mo > 12 ||
-      d < 1 ||
-      d > daysInMonth(y, mo) ||
-      y < 1900 ||
-      birthDate > today
-    )
-      throw new RangeError('The date of birth must be between 1900 and today')
-    fixed = [y, mo, d]
-  }
   for (let tries = 0; tries < 400; tries++) {
     let year: number, month: number, day: number
     if (fixed) [year, month, day] = fixed
@@ -305,13 +306,13 @@ export const generateSyntheticFnr = (
           : [0, 499]
     let individual = generateRandomIntInRange(lo, hi)
     const gender =
-      options.gender ?? (Math.random() < 0.5 ? Gender.male : Gender.female)
+      wantedGender ?? (Math.random() < 0.5 ? Gender.male : Gender.female)
     if (gender === Gender.male && individual % 2 === 0)
       individual = individual === hi ? individual - 1 : individual + 1
     if (gender === Gender.female && individual % 2 === 1) individual -= 1
     const first9 =
-      pad(type === 'dnr' ? day + 40 : day) +
-      pad(month + 80) +
+      pad(day + dayOffset) +
+      pad(month + monthOffset) +
       pad(yy) +
       pad(individual, 3)
     const control = controlDigitsOrNull(first9)
@@ -323,5 +324,68 @@ export const generateSyntheticFnr = (
       }
   }
   // Every individual number in the range gave a control digit of 10; not seen in practice.
-  throw new Error('Could not make a synthetic number for this date')
+  throw new Error('Could not make a number for this date')
+}
+
+/**
+ * A synthetic fødselsnummer or D-number: 80 is added to the month (and for a D-number 40 to the
+ * day), the scheme the Norwegian Tax Administration's test environment Tenor uses, so the number
+ * never belongs to a real person. Throws a RangeError for a birth date that does not exist or is
+ * outside 1900 to today.
+ */
+export const generateSyntheticFnr = (
+  options: SyntheticFnrOptions = {}
+): SyntheticFnr =>
+  personNumber(
+    parseBirthDate(options.birthDate),
+    options.gender,
+    options.type === 'dnr' ? 40 : 0,
+    80
+  )
+
+export interface ClassicFnrOptions {
+  /** fnr (default), dnr, hnr or fhnr. */
+  type?: FnrKind
+  /** Random when not set. Not used for an FH-number. */
+  gender?: Gender
+  /**
+   * YYYY-MM-DD between 1900-01-01 and today; random (1940 to 2004) when not set. Not used for an
+   * FH-number.
+   */
+  birthDate?: string
+}
+
+export interface ClassicFnr {
+  number: string
+  /** YYYY-MM-DD; not set for an FH-number. */
+  birthDate?: string
+  /** Not set for an FH-number. */
+  gender?: Gender
+}
+
+/**
+ * A fødselsnummer, D-number (day + 40), H-number (month + 40) or FH-number (first digit 8 or 9) in
+ * the real format, without the synthetic month + 80. It has valid control digits and can belong
+ * to a real person: use {@link generateSyntheticFnr} where that matters. Throws a RangeError for a
+ * birth date that does not exist or is outside 1900 to today.
+ */
+export const generateClassicFnr = (
+  options: ClassicFnrOptions = {}
+): ClassicFnr => {
+  const { type = 'fnr' } = options
+  if (type === 'fhnr') {
+    for (;;) {
+      const first9 =
+        String(generateRandomIntInRange(8, 9)) +
+        pad(generateRandomIntInRange(0, 99999999), 8)
+      const control = controlDigitsOrNull(first9)
+      if (control) return { number: first9 + control }
+    }
+  }
+  return personNumber(
+    parseBirthDate(options.birthDate),
+    options.gender,
+    type === 'dnr' ? 40 : 0,
+    type === 'hnr' ? 40 : 0
+  )
 }

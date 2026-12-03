@@ -7,6 +7,7 @@ import {
   generateFHnumber,
   generateFnr,
   generateHnumber,
+  generateClassicFnr,
   generateSyntheticFnr,
   parseFnr,
   validateFnr,
@@ -83,6 +84,42 @@ test('a synthetic number refuses dates that do not exist or are out of range', (
       birthDate
     )
   }
+})
+
+test('classic numbers parse back to the asked kind, date and gender, not synthetic', () => {
+  const kinds = ['fnr', 'dnr', 'hnr'] as const
+  for (let i = 0; i < 3000; i++) {
+    const type = kinds[i % 3]
+    const gender = i % 2 ? Gender.male : Gender.female
+    const c = generateClassicFnr({ type, gender })
+    const info = parseFnr(c.number)
+    assert.equal(info.valid, true, c.number)
+    if (!info.valid) continue
+    assert.equal(info.kind, type, c.number)
+    assert.equal(info.synthetic, false, c.number)
+    assert.equal(info.birthDate, c.birthDate, c.number)
+    assert.equal(info.gender, gender, c.number)
+  }
+})
+
+test('a classic FH-number starts with 8 or 9 and has no date of birth', () => {
+  for (let i = 0; i < 500; i++) {
+    const c = generateClassicFnr({ type: 'fhnr', birthDate: '1985-01-01' })
+    assert.match(c.number, /^[89]\d{10}$/)
+    assert.equal(c.birthDate, undefined)
+    const info = parseFnr(c.number)
+    assert.ok(info.valid && info.kind === 'fhnr', c.number)
+  }
+})
+
+test('a classic number keeps a given date of birth and refuses a bad one', () => {
+  const c = generateClassicFnr({ type: 'hnr', birthDate: '2000-02-29' })
+  const info = parseFnr(c.number)
+  assert.ok(info.valid && info.birthDate === '2000-02-29', c.number)
+  assert.throws(
+    () => generateClassicFnr({ birthDate: '2001-02-29' }),
+    RangeError
+  )
 })
 
 test('parseFnr reads each kind of number', () => {

@@ -33,6 +33,7 @@ export {
   generateHnumber,
   generateFHnumber,
   generateSyntheticFnr,
+  generateClassicFnr,
   validateFnr,
   parseFnr,
   centuryOf,
@@ -43,6 +44,8 @@ export type {
   FnrInvalidReason,
   SyntheticFnr,
   SyntheticFnrOptions,
+  ClassicFnr,
+  ClassicFnrOptions,
 } from './services/fnr'
 export {
   generateAccountNumber,

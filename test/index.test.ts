@@ -11,6 +11,7 @@ test('the package entry point exports the whole API', () => {
     'lookupOrgnr',
     'generateFreeOrgnr',
     'generateSyntheticFnr',
+    'generateClassicFnr',
     'parseFnr',
     'validateFnr',
     'generateFnr',
