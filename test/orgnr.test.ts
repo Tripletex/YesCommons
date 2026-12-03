@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import orgnr, {
   brregState,
   generateFreeOrgnr,
+  generateRealOrgnr,
+  generateSyntheticOrgnr,
+  isSyntheticOrgnr,
   lookupOrgnr,
   validateOrgnr,
 } from '../src/services/orgnr'
@@ -15,6 +18,28 @@ test('generated organisation numbers have 9 digits, no leading zero and a valid 
     assert.match(n, /^[1-9]\d{8}$/)
     assert.equal(validateKid_mod11(n), true, n)
   }
+})
+
+test('real organisation numbers start with 8 or 9, synthetic ones with 2 or 3', () => {
+  for (let i = 0; i < 500; i++) {
+    const real = generateRealOrgnr()
+    const synthetic = generateSyntheticOrgnr()
+    assert.match(real, /^[89]\d{8}$/)
+    assert.match(synthetic, /^[23]\d{8}$/)
+    assert.ok(validateOrgnr(real) && validateOrgnr(synthetic), real + synthetic)
+    assert.equal(isSyntheticOrgnr(real), false, real)
+    assert.equal(isSyntheticOrgnr(synthetic), true, synthetic)
+  }
+})
+
+test('isSyntheticOrgnr needs a valid number and ignores spaces', () => {
+  const n = generateSyntheticOrgnr()
+  assert.equal(
+    isSyntheticOrgnr(`${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`),
+    true
+  )
+  const wrong = n.slice(0, 8) + ((+n[8] + 1) % 10)
+  assert.equal(isSyntheticOrgnr(wrong), false)
 })
 
 const BRREG = 'https://data.brreg.no/enhetsregisteret/api'
@@ -69,6 +94,7 @@ test('generateFreeOrgnr returns a number Brønnøysund does not know', async () 
   const r = await generateFreeOrgnr(fetch)
   assert.equal(r.checked, true)
   assert.equal(validateOrgnr(r.orgnr), true)
+  assert.match(r.orgnr, /^[89]/)
   assert.equal(calls.length, 2)
 })
 

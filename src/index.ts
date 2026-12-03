@@ -13,6 +13,11 @@ export type { KidOptions } from './services/kid'
 export {
   default as orgnr,
   generateOrgnr,
+  generateRealOrgnr,
+  generateSyntheticOrgnr,
+  isSyntheticOrgnr,
+  REAL_ORGNR_FIRST_DIGITS,
+  SYNTHETIC_ORGNR_FIRST_DIGITS,
   validateOrgnr,
   lookupOrgnr,
   brregState,
