@@ -5,28 +5,51 @@ software in the accounting industry.
 
 See the [reference page](https://tripletex.github.io/YesCommons) in action.
 
+### The library
+
+`src/index.ts` is the package's entry point. The library can:
+
+- **Organisasjonsnummer** — generate, validate, look up in Brønnøysund's Enhetsregisteret
+  (`lookupOrgnr`: unit, sub-unit, deleted or free) and generate a number the register does not know
+  (`generateFreeOrgnr`).
+- **Fødselsnummer / D-nummer** — generate **synthetic** numbers (`generateSyntheticFnr`: month + 80, the
+  scheme Skatteetaten's test environment Tenor uses; D-numbers also day + 40), so a generated number never
+  belongs to a real person. `parseFnr` recognises fødselsnummer, D-, H-, FH- and synthetic numbers and reads
+  out date of birth and gender. The older `generateFnr` family makes random numbers that can belong to
+  real people.
+- **Kontonummer and IBAN** — generate for a random bank, a named bank or a registry number
+  (from `src/data/bankregistry.json`), validate either form, convert to IBAN, list the banks.
+- **KID** — generate and validate MOD10 and MOD11.
+- **Postnummer → poststed** — live at Bring (`lookupPostalCode`) or offline from the bundled table
+  (`postnummer`).
+
+The online lookups take a `fetch` function as an optional last argument.
+
 ### The reference page
 
-`index.html` is one self-contained page (inline HTML, CSS and JavaScript, no build step) that generates and
-validates Norwegian test values. It does more than the library:
+`src/page` is the reference page: `index.html` (markup and CSS), `app.ts` (reads the form and calls the
+library, nothing else) and `texts.ts` (every text in Norwegian and English). webpack bundles it with the
+library into `dist/`. Everything runs in the browser; the only outside calls are Bring's postcode API and
+Brønnøysund's register API, and the page's Content-Security-Policy allows nothing else.
 
-- **Organisasjonsnummer** — generated numbers are checked against Brønnøysund's Enhetsregisteret
-  (`data.brreg.no`) so they are not in use today; validation shows who holds a number and whether it is active.
-- **Fødselsnummer / D-nummer** — generated **synthetic** only (month + 80, the scheme Skatteetaten's test
-  environment Tenor uses; D-numbers also day + 40), so a generated number never belongs to a real person.
-  Validation recognises every kind and reads out date of birth and gender.
-- **Kontonummer and IBAN** — generate both for a random Norwegian bank from `bankregistry.json`, or validate either.
-- **KID** (MOD10/MOD11) and **postnummer → poststed** (Bring).
-- **Values per click** (1 by default; 10/50/100 give a list with copy-all and CSV download) and a
-  **Norwegian/English** toggle.
+The bank picker keeps its choice in the address, for example
+<https://tripletex.github.io/YesCommons/?bank=DNB%20Bank%20ASA&regnr=1503>.
 
-Everything runs in the browser; the only outside calls are Bring's postcode API and Brønnøysund's register API,
-and the page's Content-Security-Policy allows nothing else. GitHub Pages serves it from the root of `master`
-(`.nojekyll` makes Pages serve the files as they are). Run it locally with `python -m http.server` in the repo
-root and open <http://localhost:8000>.
+### Development
 
-The previous reference page, built from the npm library with webpack, is kept as `demo.html`
-(`npm run build` still uses it as its template).
+```bash
+npm ci           # Node version in .nvmrc
+npm test         # compiles the tests with tsc and runs them with node --test
+npm run build    # lib/ (the npm package) and dist/ (the page)
+npm start        # the page on http://localhost:3001
+```
+
+`.github/workflows/ci.yml` runs the type check, format check, tests and both builds on every pull request.
+`.github/workflows/pages.yml` runs the same job on `master` and publishes `dist/` to GitHub Pages.
+
+The data files are updated by hand: `npm run download-bankregistry` for the bank registry (bits.no) and
+`node going_postal.js` for the postcode table (Bring). Check the diff: the bank registry has entries added by
+hand.
 
 ### Disclaimer
 
@@ -41,14 +64,3 @@ in the context of business and accounting.
 
 This project is under development and there are many tools to add.
 Pull requests are welcomed!
-
-Currently, the project provides tools to:
-
-- Generate "Organisasjonsnummer"
-- Generate "Bankkontonummer" - using the bank register registry
-- Generate "KID-nummer"
-- Generate "Fødselsnummer"
-- Validate "Bankkontonummer"
-- Validate "KID-nummer"
-- Validate "Fødselsnummer"
-- "Postnummer -> kommune" look up
