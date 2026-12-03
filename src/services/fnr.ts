@@ -4,17 +4,15 @@ import {
   generateControlDigits,
   generateRandomIndividualNumber,
   getFnrBirthdayFromBirthdate,
-  isPossiblyDnumber,
-  isPossiblyFHnumber,
-  isPossiblyHnumber,
 } from '../lib/fnr/fnr'
-import {
-  generateRandomBirthDate,
-  isValidFnrBirthdate,
-} from '../lib/fnr/birthdate'
+import { generateRandomBirthDate, isLeapYear } from '../lib/fnr/birthdate'
 import { generateRandomIntInRange } from '../lib/util/numberutil'
 
 /**
+ * NB: the numbers made by generateStandardFnr, generateDnumber, generateHnumber, generateFHnumber
+ * and generateFnr are random numbers with valid check digits and can belong to real people.
+ * Use {@link generateSyntheticFnr} for test data.
+ *
  * A Norwegian FNR consists of 11 digits, where the first six digits is
  * the persons birthdate and the five last digits is the person number.
  *
@@ -111,75 +109,219 @@ export const generateFHnumber = (): string => {
   return fhnr
 }
 
-export const validateFnr = (fnr: string): ValidateFnrWrapper => {
-  try {
-    if (fnr.length != FNR_LENGTH)
-      return createValidateFnrReturnObject(
-        false,
-        `FNR has length ${fnr.length}, should be ${FNR_LENGTH}`,
-        fnr
-      )
-    const k1 = fnr.slice(-2)[0]
-    const k2 = fnr.slice(-1)
-    const partialFnr = fnr.slice(0, 9)
-    const birthdate = fnr.slice(0, 6)
-    const individualNumber = fnr.slice(6, 9)
+export type FnrKind = 'fnr' | 'dnr' | 'hnr' | 'fhnr'
 
-    const dnumber = isPossiblyDnumber(fnr)
-    const hnumber = isPossiblyHnumber(fnr)
-    const fhnumber = isPossiblyFHnumber(fnr)
-    const validFnr = isValidFnrBirthdate(birthdate)
+export type FnrInvalidReason =
+  'length' | 'individual-number' | 'control-digits' | 'birth-date'
 
-    if (!validFnr && !dnumber && !hnumber && !fhnumber) {
-      return createValidateFnrReturnObject(
-        false,
-        `Invalid birthday ${birthdate}.`,
-        fnr
-      )
+export type FnrInfo =
+  | {
+      valid: true
+      number: string
+      kind: FnrKind
+      /** Month + 80: the scheme the Norwegian Tax Administration's test environment Tenor uses. */
+      synthetic: boolean
+      /** YYYY-MM-DD; not set for an FH-number. */
+      birthDate?: string
+      /** Not set for an FH-number. */
+      gender?: Gender
+    }
+  | {
+      valid: false
+      number: string
+      reason: FnrInvalidReason
+      /** Set when reason is control-digits. */
+      expectedControlDigits?: string
     }
 
-    const controlDigits = generateControlDigits(partialFnr)
-    if (controlDigits.length != 2)
-      return createValidateFnrReturnObject(
-        false,
-        `This is an invalid FNR; the individual ${individualNumber} number is wrong.`,
-        fnr
-      )
+const daysInMonth = (year: number, month: number): number =>
+  [31, isLeapYear(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][
+    month - 1
+  ]
 
-    if (k1 !== controlDigits[0] && k2 !== controlDigits[1])
-      return createValidateFnrReturnObject(
-        false,
-        `Invalid control digits k1 ${k1} and k2 ${k2}`,
-        fnr
-      )
-    if (k1 !== controlDigits[0])
-      return createValidateFnrReturnObject(
-        false,
-        `Invalid control digit k1 ${k1}`,
-        fnr
-      )
-    if (k2 !== controlDigits[1])
-      return createValidateFnrReturnObject(
-        false,
-        `Invalid control digit k2 ${k2}`,
-        fnr
-      )
+const pad = (n: number, width = 2): string => String(n).padStart(width, '0')
 
-    let retTypes = []
-    if (validFnr) retTypes.push('FNR')
-    if (dnumber) retTypes.push('D-number')
-    if (hnumber) retTypes.push('H-number')
-    if (fhnumber) retTypes.push('FH-number')
+/** The two control digits for the first nine digits, or null when one of them would be 10. */
+export const controlDigitsOrNull = (first9: string): string | null => {
+  const digits = generateControlDigits(first9)
+  return digits.length === 2 ? digits : null
+}
 
-    let retMsg =
-      `The FNR is valid as ${retTypes.length > 1 ? 'types' : 'type'} ` +
-      retTypes.join(', ')
-    return createValidateFnrReturnObject(true, retMsg, fnr)
-  } catch (err) {
+/**
+ * The century a two-digit year belongs to, from the individual number (digits 7 to 9), by
+ * Skatteetaten's ranges; null when the combination is not used.
+ */
+export const centuryOf = (
+  yy: number,
+  individualNumber: number
+): number | null => {
+  if (individualNumber <= 499) return 1900
+  if (individualNumber <= 749 && yy >= 54) return 1800
+  if (yy <= 39) return 2000
+  if (individualNumber >= 900 && yy >= 40) return 1900
+  return null
+}
+
+/**
+ * Reads a fødselsnummer, D-number (day + 40), H-number (month + 40), FH-number (first digit 8 or 9)
+ * or synthetic number (month + 80) and checks its control digits, century and date of birth.
+ * Spaces are ignored.
+ */
+export const parseFnr = (input: string): FnrInfo => {
+  const number = input.replace(/\s/g, '')
+  if (!/^\d{11}$/.test(number))
+    return { valid: false, number, reason: 'length' }
+  const expected = controlDigitsOrNull(number.slice(0, 9))
+  if (!expected) return { valid: false, number, reason: 'individual-number' }
+  if (number.slice(9) !== expected)
+    return {
+      valid: false,
+      number,
+      reason: 'control-digits',
+      expectedControlDigits: expected,
+    }
+  if (number[0] === '8' || number[0] === '9')
+    return { valid: true, number, kind: 'fhnr', synthetic: false }
+
+  let day = +number.slice(0, 2)
+  let month = +number.slice(2, 4)
+  const yy = +number.slice(4, 6)
+  const individual = +number.slice(6, 9)
+  const synthetic = month > 80
+  if (synthetic) month -= 80
+  const dnr = day > 40
+  if (dnr) day -= 40
+  const hnr = !synthetic && month > 40
+  if (hnr) month -= 40
+  const century = centuryOf(yy, individual)
+  const year = century === null ? null : century + yy
+  if (
+    year === null ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > daysInMonth(year, month)
+  )
+    return { valid: false, number, reason: 'birth-date' }
+  return {
+    valid: true,
+    number,
+    kind: dnr ? 'dnr' : hnr ? 'hnr' : 'fnr',
+    synthetic,
+    birthDate: `${year}-${pad(month)}-${pad(day)}`,
+    gender: individual % 2 ? Gender.male : Gender.female,
+  }
+}
+
+const kindLabel: Record<FnrKind, string> = {
+  fnr: 'FNR',
+  dnr: 'D-number',
+  hnr: 'H-number',
+  fhnr: 'FH-number',
+}
+
+const reasonText: Record<FnrInvalidReason, string> = {
+  length: `The number must have ${FNR_LENGTH} digits`,
+  'individual-number': 'The individual number gives no valid control digits',
+  'control-digits': 'Invalid control digits',
+  'birth-date': 'Invalid date of birth',
+}
+
+/** {@link parseFnr} with the older result shape. */
+export const validateFnr = (fnr: string): ValidateFnrWrapper => {
+  const info = parseFnr(fnr)
+  if (!info.valid)
     return createValidateFnrReturnObject(
       false,
-      'An error was thrown; ' + err,
+      info.reason === 'control-digits'
+        ? `${reasonText[info.reason]}: expected ${info.expectedControlDigits}, got ${info.number.slice(9)}`
+        : reasonText[info.reason],
       fnr
     )
+  return createValidateFnrReturnObject(
+    true,
+    `The number is a valid ${kindLabel[info.kind]}${info.synthetic ? ' (synthetic)' : ''}`,
+    fnr
+  )
+}
+
+export interface SyntheticFnrOptions {
+  /** fnr (default) or dnr. */
+  type?: 'fnr' | 'dnr'
+  /** Random when not set. */
+  gender?: Gender
+  /** YYYY-MM-DD between 1900-01-01 and today; random (1940 to 2004) when not set. */
+  birthDate?: string
+}
+
+export interface SyntheticFnr {
+  number: string
+  /** YYYY-MM-DD */
+  birthDate: string
+  gender: Gender
+}
+
+/**
+ * A synthetic fødselsnummer or D-number: 80 is added to the month (and for a D-number 40 to the
+ * day), the scheme the Norwegian Tax Administration's test environment Tenor uses, so the number
+ * never belongs to a real person. Throws a RangeError for a birth date that does not exist or is
+ * outside 1900 to today.
+ */
+export const generateSyntheticFnr = (
+  options: SyntheticFnrOptions = {}
+): SyntheticFnr => {
+  const { type = 'fnr', birthDate } = options
+  let fixed: [number, number, number] | null = null
+  if (birthDate !== undefined) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDate)
+    const [y, mo, d] = m ? [+m[1], +m[2], +m[3]] : [0, 0, 0]
+    const today = new Date().toISOString().slice(0, 10)
+    if (
+      !m ||
+      mo < 1 ||
+      mo > 12 ||
+      d < 1 ||
+      d > daysInMonth(y, mo) ||
+      y < 1900 ||
+      birthDate > today
+    )
+      throw new RangeError('The date of birth must be between 1900 and today')
+    fixed = [y, mo, d]
   }
+  for (let tries = 0; tries < 400; tries++) {
+    let year: number, month: number, day: number
+    if (fixed) [year, month, day] = fixed
+    else {
+      year = generateRandomIntInRange(1940, 2004)
+      month = generateRandomIntInRange(1, 12)
+      day = generateRandomIntInRange(1, daysInMonth(year, month))
+    }
+    const yy = year % 100
+    const [lo, hi] =
+      year >= 2000
+        ? [500, 999]
+        : yy >= 40 && Math.random() < 0.2
+          ? [900, 999]
+          : [0, 499]
+    let individual = generateRandomIntInRange(lo, hi)
+    const gender =
+      options.gender ?? (Math.random() < 0.5 ? Gender.male : Gender.female)
+    if (gender === Gender.male && individual % 2 === 0)
+      individual = individual === hi ? individual - 1 : individual + 1
+    if (gender === Gender.female && individual % 2 === 1) individual -= 1
+    const first9 =
+      pad(type === 'dnr' ? day + 40 : day) +
+      pad(month + 80) +
+      pad(yy) +
+      pad(individual, 3)
+    const control = controlDigitsOrNull(first9)
+    if (control)
+      return {
+        number: first9 + control,
+        birthDate: `${year}-${pad(month)}-${pad(day)}`,
+        gender,
+      }
+  }
+  // Every individual number in the range gave a control digit of 10; not seen in practice.
+  throw new Error('Could not make a synthetic number for this date')
 }

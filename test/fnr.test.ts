@@ -1,6 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { generateFnr, validateFnr } from '../src/services/fnr'
+import {
+  centuryOf,
+  controlDigitsOrNull,
+  generateDnumber,
+  generateFHnumber,
+  generateFnr,
+  generateHnumber,
+  generateSyntheticFnr,
+  parseFnr,
+  validateFnr,
+} from '../src/services/fnr'
 import { FNRType, Gender } from '../src/types/types'
 import { validateAndCreateBirthday } from '../src/lib/fnr/birthdate'
 
@@ -32,4 +42,89 @@ test('29 February stays 29 February in a leap year', () => {
 test('a number born 29 February 2000 validates', () => {
   // Regression: the two-digit year 00 was read as "no year", so 29.02.00 was rejected.
   assert.equal(validateFnr('29020090462').success, true)
+})
+
+test('synthetic numbers parse back to the asked kind, date and gender', () => {
+  for (let i = 0; i < 2000; i++) {
+    const type = i % 2 ? 'dnr' : 'fnr'
+    const gender = i % 3 ? Gender.male : Gender.female
+    const s = generateSyntheticFnr({ type, gender })
+    const info = parseFnr(s.number)
+    assert.equal(info.valid, true, s.number)
+    if (!info.valid) continue
+    assert.equal(info.kind, type, s.number)
+    assert.equal(info.synthetic, true, s.number)
+    assert.equal(info.birthDate, s.birthDate, s.number)
+    assert.equal(info.gender, gender, s.number)
+    assert.ok(+s.number.slice(2, 4) > 80, s.number)
+  }
+})
+
+test('a synthetic number keeps a given date of birth, including 29 February', () => {
+  for (const birthDate of ['2000-02-29', '1900-01-01', '1985-12-31']) {
+    const s = generateSyntheticFnr({ birthDate })
+    assert.equal(s.birthDate, birthDate)
+    const info = parseFnr(s.number)
+    assert.ok(info.valid && info.birthDate === birthDate, s.number)
+  }
+})
+
+test('a synthetic number refuses dates that do not exist or are out of range', () => {
+  for (const birthDate of [
+    '2001-02-29',
+    '1899-12-31',
+    '2999-01-01',
+    '1985-13-01',
+    'x',
+  ]) {
+    assert.throws(
+      () => generateSyntheticFnr({ birthDate }),
+      RangeError,
+      birthDate
+    )
+  }
+})
+
+test('parseFnr reads each kind of number', () => {
+  const d = parseFnr(generateDnumber(Gender.male))
+  assert.ok(
+    d.valid && d.kind === 'dnr' && !d.synthetic && d.gender === Gender.male
+  )
+  const h = parseFnr(generateHnumber(Gender.female))
+  assert.ok(h.valid && h.kind === 'hnr' && h.gender === Gender.female)
+  const fh = parseFnr(generateFHnumber())
+  assert.ok(fh.valid && fh.kind === 'fhnr' && fh.birthDate === undefined)
+  assert.deepEqual(parseFnr('29020090462'), {
+    valid: true,
+    number: '29020090462',
+    kind: 'fnr',
+    synthetic: false,
+    birthDate: '2000-02-29',
+    gender: Gender.female,
+  })
+})
+
+test('parseFnr gives the reason a number is invalid', () => {
+  assert.equal(parseFnr('123').valid, false)
+  const wrong = parseFnr('29020090463')
+  assert.ok(
+    !wrong.valid &&
+      wrong.reason === 'control-digits' &&
+      wrong.expectedControlDigits === '62'
+  )
+  // 31 April: the control digits are right but the date does not exist.
+  const base = '310485' + '123'
+  const control = controlDigitsOrNull(base)
+  if (control) {
+    const info = parseFnr(base + control)
+    assert.ok(!info.valid && info.reason === 'birth-date')
+  }
+})
+
+test('centuryOf follows the individual-number ranges', () => {
+  assert.equal(centuryOf(85, 123), 1900)
+  assert.equal(centuryOf(60, 600), 1800)
+  assert.equal(centuryOf(5, 600), 2000)
+  assert.equal(centuryOf(85, 950), 1900)
+  assert.equal(centuryOf(45, 800), null)
 })

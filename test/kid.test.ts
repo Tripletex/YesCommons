@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { Modulo } from '../src/types/types'
 import {
+  generateKid,
+  validateKid,
   generateKidMod10,
   generateKidMod11,
   validateKid_mod10,
@@ -53,4 +56,28 @@ test('generated KID numbers have the asked length and validate', () => {
 test('KID generation rejects a base as long as the KID', () => {
   assert.throws(() => generateKidMod10('12345', 5))
   assert.throws(() => generateKidMod11('', 26))
+})
+
+test('generateKid gives a random length when none is asked, and keeps the base', () => {
+  const lengths = new Set<number>()
+  for (let i = 0; i < 500; i++) {
+    const kid = generateKid(Modulo.mod10, { base: '4242' })
+    assert.ok(
+      kid && kid.startsWith('4242') && kid.length > 4 && kid.length <= 25,
+      String(kid)
+    )
+    assert.equal(validateKid(kid!, Modulo.mod10), true, String(kid))
+    lengths.add(kid!.length)
+  }
+  assert.ok(lengths.size > 5)
+})
+
+test('generateKid avoids a "-" MOD11 check digit unless told otherwise', () => {
+  for (let i = 0; i < 500; i++) {
+    const kid = generateKid(Modulo.mod11, { length: 10 })
+    assert.ok(
+      kid && !kid.endsWith('-') && validateKid(kid, Modulo.mod11),
+      String(kid)
+    )
+  }
 })

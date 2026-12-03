@@ -24,3 +24,12 @@ export enum Modulo {
   mod10 = 'mod10',
   mod11 = 'mod11',
 }
+
+/**
+ * The part of the Fetch API the online lookups use. The global `fetch` of browsers and of
+ * Node 18+ fits; tests can pass a fake.
+ */
+export type FetchLike = (
+  url: string,
+  init?: { headers?: Record<string, string> }
+) => Promise<{ status: number; json(): Promise<unknown> }>
