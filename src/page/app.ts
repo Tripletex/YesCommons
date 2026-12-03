@@ -9,6 +9,8 @@ import {
   generateAccountNumber,
   generateAccountNumberForBank,
   generateFreeOrgnr,
+  generateSyntheticOrgnr,
+  isSyntheticOrgnr,
   generateKid,
   generateClassicFnr,
   generateSyntheticFnr,
@@ -225,6 +227,10 @@ async function orgValidate() {
   if (!validateOrgnr(n)) return msg('tv-org-v', 'tv-bad', t('orgBad', { n }))
   const el = $('tv-org-v')
   const ok = `<div class="tv-ok">${esc(t('orgOk', { n }))}</div>`
+  // The synthetic ranges are never in the register, so there is nothing to look up.
+  if (isSyntheticOrgnr(n))
+    return void (el.innerHTML =
+      ok + `<div class="tv-sub">${esc(t('orgSynthetic'))}</div>`)
   el.innerHTML = ok + `<div class="tv-sub">${esc(t('brregLooking'))}</div>`
   try {
     const [text, cls] = brregText(await lookupOrgnr(n))
@@ -234,8 +240,25 @@ async function orgValidate() {
   }
 }
 
+const orgReal = () => select('tv-org-sys').value === 'real'
+
+function orgSystemChanged() {
+  const note = $('tv-org-note')
+  note.dataset.t = orgReal() ? 'orgGenNote' : 'orgSynNote'
+  note.textContent = t(note.dataset.t as TextKey)
+}
+
 async function orgGenerate() {
   const total = count()
+  if (!orgReal()) {
+    const rows: Row[] = Array.from({ length: total }, () => ({
+      orgnr: generateSyntheticOrgnr(),
+      checked: 'synthetic',
+    }))
+    return show('tv-org-g', 'org', rows, ['orgnr', 'checked'], () => [
+      esc(t('orgSynthetic')),
+    ])
+  }
   const out: Row[] = []
   const el = $('tv-org-g')
   let next = 0
@@ -522,6 +545,10 @@ select('tv-acc-bank').addEventListener('change', () => {
   saveBankChoice()
 })
 select('tv-acc-reg').addEventListener('change', saveBankChoice)
+select('tv-org-sys').addEventListener('change', () => {
+  orgSystemChanged()
+  $('tv-org-g').innerHTML = ''
+})
 select('tv-fnr-sys').addEventListener('change', () => {
   fnrSystemChanged()
   $('tv-fnr-g').innerHTML = ''
@@ -533,3 +560,4 @@ fillBanks()
 readBankChoice()
 applyLang()
 fnrSystemChanged()
+orgSystemChanged()

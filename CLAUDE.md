@@ -7,6 +7,8 @@
 - The page generates synthetic fødselsnummer and D-numbers by default. Real-format numbers (fødselsnummer,
   D-, H- and FH-numbers, which may belong to real people) only when the user picks that number system, with
   a warning shown.
+- The page generates synthetic organisation numbers (Brønnøysund's and Tenor's 2 and 3 ranges) by default. The
+  real ranges (8 and 9), checked against Enhetsregisteret, only when the user picks them.
 - No inline scripts in `src/page/index.html`: the Content-Security-Policy has no `'unsafe-inline'` for
   scripts.
 - `npm test`, `npm run typecheck`, `npm run format:check` and `npm run build` must pass; CI runs them on

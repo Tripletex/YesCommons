@@ -11,7 +11,9 @@ See the [reference page](https://tripletex.github.io/YesCommons) in action.
 
 - **Organisasjonsnummer** — generate, validate, look up in Brønnøysund's Enhetsregisteret
   (`lookupOrgnr`: unit, sub-unit, deleted or free) and generate a number the register does not know
-  (`generateFreeOrgnr`).
+  (`generateFreeOrgnr`). Real numbers start with 8 or 9 (`generateRealOrgnr`); `generateSyntheticOrgnr`
+  uses the 2 and 3 ranges that Brønnøysund and Skatteetaten's Tenor keep for synthetic test organisations,
+  and `isSyntheticOrgnr` recognises them.
 - **Fødselsnummer / D-nummer** — generate **synthetic** numbers (`generateSyntheticFnr`: month + 80, the
   scheme Skatteetaten's test environment Tenor uses; D-numbers also day + 40), so a generated number never
   belongs to a real person. `parseFnr` recognises fødselsnummer, D-, H-, FH- and synthetic numbers and reads
