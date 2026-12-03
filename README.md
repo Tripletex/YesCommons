@@ -15,8 +15,9 @@ See the [reference page](https://tripletex.github.io/YesCommons) in action.
 - **Fødselsnummer / D-nummer** — generate **synthetic** numbers (`generateSyntheticFnr`: month + 80, the
   scheme Skatteetaten's test environment Tenor uses; D-numbers also day + 40), so a generated number never
   belongs to a real person. `parseFnr` recognises fødselsnummer, D-, H-, FH- and synthetic numbers and reads
-  out date of birth and gender. The older `generateFnr` family makes random numbers that can belong to
-  real people.
+  out date of birth and gender. `generateClassicFnr` makes fødselsnummer, D-, H- and FH-numbers in
+  the real format, with an optional date of birth and gender; like the older `generateFnr` family, its numbers
+  can belong to real people.
 - **Kontonummer and IBAN** — generate for a random bank, a named bank or a registry number
   (from `src/data/bankregistry.json`), validate either form, convert to IBAN, list the banks.
 - **KID** — generate and validate MOD10 and MOD11.
@@ -32,7 +33,8 @@ library, nothing else) and `texts.ts` (every text in Norwegian and English). web
 library into `dist/`. Everything runs in the browser; the only outside calls are Bring's postcode API and
 Brønnøysund's register API, and the page's Content-Security-Policy allows nothing else.
 
-The bank picker keeps its choice in the address, for example
+The fødselsnummer generator makes synthetic numbers unless you pick the real-format number system, which adds
+H- and FH-numbers and shows a warning. The bank picker keeps its choice in the address, for example
 <https://tripletex.github.io/YesCommons/?bank=DNB%20Bank%20ASA&regnr=1503>.
 
 ### Development

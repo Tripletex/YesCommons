@@ -57,8 +57,16 @@ export const TEXTS = {
     sex: 'Kjønn',
     sexAny: 'Tilfeldig',
     type: 'Type',
-    synFnr: 'Syntetisk fødselsnummer',
-    synDnr: 'Syntetisk D-nummer',
+    optFnr: 'Fødselsnummer',
+    optDnr: 'D-nummer',
+    optHnr: 'H-nummer',
+    optFhnr: 'FH-nummer',
+    fnrSys: 'Nummersystem',
+    sysSynthetic: 'Syntetisk (Tenor, måned + 80)',
+    sysClassic: 'Ekte format (kan tilhøre en virkelig person)',
+    classicNote:
+      '⚠ Ekte format: nummeret har riktige kontrollsifre, men er ikke syntetisk og kan tilhøre en virkelig person. Bruk det bare der systemet ikke godtar syntetiske nummer. H-nummer har måned + 40; FH-nummer begynner på 8 eller 9 og har ingen fødselsdato eller kjønn.',
+    fhNoBirth: 'FH-nummer · ingen fødselsdato eller kjønn',
     birthOpt: 'Fødselsdato (valgfri)',
     birthRange: 'Fødselsdato må være mellom 1900 og i dag',
     synNote:
@@ -91,7 +99,7 @@ export const TEXTS = {
     regnr: 'Registreringsnummer',
     regnrAny: 'Tilfeldig',
     unknownBank: 'Ukjent bank',
-    foot: 'Kun til testing. Fødselsnummer og D-nummer som lages her er syntetiske (måned + 80) og tilhører ingen virkelig person. Organisasjonsnummer sjekkes mot Enhetsregisteret, og et nummer som ikke er registrert der nå kan likevel tas i bruk senere. KID- og kontonummer har riktige kontrollsifre, men er tilfeldige og kan tilfeldigvis finnes. Oppslag går til Bring (postnummer) og Brønnøysundregistrene (organisasjonsnummer) rett fra nettleseren din. Laget med <a href="https://github.com/Tripletex/YesCommons" target="_blank" rel="noopener">YesCommons</a> (MIT).',
+    foot: 'Kun til testing. Fødselsnummer og D-nummer som lages her er syntetiske (måned + 80) og tilhører ingen virkelig person, med mindre du velger ekte format. Organisasjonsnummer sjekkes mot Enhetsregisteret, og et nummer som ikke er registrert der nå kan likevel tas i bruk senere. KID- og kontonummer har riktige kontrollsifre, men er tilfeldige og kan tilfeldigvis finnes. Oppslag går til Bring (postnummer) og Brønnøysundregistrene (organisasjonsnummer) rett fra nettleseren din. Laget med <a href="https://github.com/Tripletex/YesCommons" target="_blank" rel="noopener">YesCommons</a> (MIT).',
   },
   en: {
     title: '🔢 Norwegian test values',
@@ -149,8 +157,16 @@ export const TEXTS = {
     sex: 'Gender',
     sexAny: 'Random',
     type: 'Type',
-    synFnr: 'Synthetic identity number',
-    synDnr: 'Synthetic D-number',
+    optFnr: 'National identity number',
+    optDnr: 'D-number',
+    optHnr: 'H-number',
+    optFhnr: 'FH-number',
+    fnrSys: 'Number system',
+    sysSynthetic: 'Synthetic (Tenor, month + 80)',
+    sysClassic: 'Real format (may belong to a real person)',
+    classicNote:
+      '⚠ Real format: the number has correct check digits but is not synthetic and may belong to a real person. Use it only where a system does not accept synthetic numbers. H-numbers have month + 40; FH-numbers start with 8 or 9 and have no date of birth or gender.',
+    fhNoBirth: 'FH-number · no date of birth or gender',
     birthOpt: 'Date of birth (optional)',
     birthRange: 'The date of birth must be between 1900 and today',
     synNote:
@@ -184,7 +200,7 @@ export const TEXTS = {
     regnr: 'Registry number',
     regnrAny: 'Random',
     unknownBank: 'Unknown bank',
-    foot: 'For testing only. Identity numbers and D-numbers made here are synthetic (month + 80) and belong to no real person. Organisation numbers are checked against the Central Coordinating Register; a number that is free today may still be used later. KID and account numbers have correct check digits but are random and could happen to exist. Lookups go to Bring (postcodes) and the Brønnøysund Register Centre (organisation numbers) straight from your browser. Made with <a href="https://github.com/Tripletex/YesCommons" target="_blank" rel="noopener">YesCommons</a> (MIT).',
+    foot: 'For testing only. Identity numbers and D-numbers made here are synthetic (month + 80) and belong to no real person, unless you choose the real format. Organisation numbers are checked against the Central Coordinating Register; a number that is free today may still be used later. KID and account numbers have correct check digits but are random and could happen to exist. Lookups go to Bring (postcodes) and the Brønnøysund Register Centre (organisation numbers) straight from your browser. Made with <a href="https://github.com/Tripletex/YesCommons" target="_blank" rel="noopener">YesCommons</a> (MIT).',
   },
 } as const
 

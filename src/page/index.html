@@ -106,6 +106,7 @@
     .tv-row { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
     .tv-row .btn { font-size: 0.78rem; padding: 4px 10px; }
     .tv-note { font-size: 0.75rem; color: var(--text-secondary); margin-top: 6px; }
+    .tv-note.tv-warn { color: var(--warn); }
     .tv-foot { margin-top: 18px; font-size: 0.78rem; color: var(--text-secondary); line-height: 1.5; }
     @media (max-width: 700px) {
       .tv-grid { display: block; }
@@ -171,12 +172,13 @@
         <div class="tv-col">
           <div class="tv-h" data-t="generate"></div>
           <div class="tv-fields">
+            <div class="form-group"><label for="tv-fnr-sys" data-t="fnrSys"></label><select id="tv-fnr-sys"><option value="synthetic" data-t="sysSynthetic" selected></option><option value="classic" data-t="sysClassic"></option></select></div>
             <div class="form-row">
               <div class="form-group"><label for="tv-fnr-sex" data-t="sex"></label><select id="tv-fnr-sex"><option value="any" data-t="sexAny"></option><option value="male" data-t="male"></option><option value="female" data-t="female"></option></select></div>
-              <div class="form-group"><label for="tv-fnr-type" data-t="type"></label><select id="tv-fnr-type"><option value="fnr" data-t="synFnr"></option><option value="dnr" data-t="synDnr"></option></select></div>
+              <div class="form-group"><label for="tv-fnr-type" data-t="type"></label><select id="tv-fnr-type"><option value="fnr" data-t="optFnr"></option><option value="dnr" data-t="optDnr"></option><option value="hnr" data-t="optHnr" data-classic></option><option value="fhnr" data-t="optFhnr" data-classic></option></select></div>
             </div>
             <div class="form-group"><label for="tv-fnr-date" data-t="birthOpt"></label><input id="tv-fnr-date" type="date" min="1900-01-01"></div>
-            <div class="tv-note" data-t="synNote"></div>
+            <div class="tv-note" id="tv-fnr-note" data-t="synNote"></div>
           </div>
           <div class="tv-btn"><button class="btn btn-primary" type="button" data-action="fnr-generate" data-t="generateBtn"></button></div>
           <div class="tv-out" id="tv-fnr-g" aria-live="polite"></div>

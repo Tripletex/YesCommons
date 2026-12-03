@@ -10,6 +10,7 @@ import {
   generateAccountNumberForBank,
   generateFreeOrgnr,
   generateKid,
+  generateClassicFnr,
   generateSyntheticFnr,
   Gender,
   getBanks,
@@ -17,7 +18,8 @@ import {
   lookupPostalCode,
   Modulo,
   parseFnr,
-  SyntheticFnr,
+  ClassicFnr,
+  FnrKind,
   toIban,
   validateKid,
   validateOrgnr,
@@ -286,20 +288,51 @@ function fnrValidate() {
     `<div class="tv-sub">${esc(t('born', { d: fmtDate(info.birthDate ?? '') }))} · ${esc(t(info.gender === Gender.male ? 'male' : 'female'))}</div>`
 }
 
+const fnrClassic = () => select('tv-fnr-sys').value === 'classic'
+
+/** H- and FH-numbers exist only in the real format; an FH-number has no date of birth or gender. */
+function fnrSystemChanged() {
+  const classic = fnrClassic()
+  const type = select('tv-fnr-type')
+  type
+    .querySelectorAll<HTMLOptionElement>('option[data-classic]')
+    .forEach((o) => {
+      o.hidden = !classic
+      o.disabled = !classic
+    })
+  if (type.selectedOptions[0]?.disabled) type.value = 'fnr'
+  const fh = type.value === 'fhnr'
+  select('tv-fnr-sex').disabled = fh
+  input('tv-fnr-date').disabled = fh
+  const note = $('tv-fnr-note')
+  note.dataset.t = classic ? 'classicNote' : 'synNote'
+  note.textContent = t(note.dataset.t as TextKey)
+  note.classList.toggle('tv-warn', classic)
+}
+
 function fnrGenerate() {
   const birthDate = input('tv-fnr-date').value || undefined
-  const type = select('tv-fnr-type').value as 'fnr' | 'dnr'
+  const type = select('tv-fnr-type').value as FnrKind
   const sex = select('tv-fnr-sex').value
   const gender =
     sex === 'male' ? Gender.male : sex === 'female' ? Gender.female : undefined
   const rows: Row[] = []
   try {
     for (let i = 0; i < count(); i++) {
-      const s: SyntheticFnr = generateSyntheticFnr({ type, gender, birthDate })
+      const s: ClassicFnr = fnrClassic()
+        ? generateClassicFnr({ type, gender, birthDate })
+        : generateSyntheticFnr({
+            type: type === 'dnr' ? 'dnr' : 'fnr',
+            gender,
+            birthDate,
+          })
       rows.push({
         number: s.number,
-        born: fmtDate(s.birthDate),
-        gender: t(s.gender === Gender.male ? 'male' : 'female'),
+        born: s.birthDate ? fmtDate(s.birthDate) : '',
+        gender:
+          s.gender === undefined
+            ? ''
+            : t(s.gender === Gender.male ? 'male' : 'female'),
       })
     }
   } catch (e) {
@@ -310,7 +343,9 @@ function fnrGenerate() {
     )
   }
   show('tv-fnr-g', 'fnr', rows, ['number', 'born', 'gender'], (r) => [
-    `${esc(t('born', { d: r.born }))} · ${esc(r.gender)}`,
+    r.born
+      ? `${esc(t('born', { d: r.born }))} · ${esc(r.gender)}`
+      : esc(t('fhNoBirth')),
   ])
 }
 
@@ -487,8 +522,14 @@ select('tv-acc-bank').addEventListener('change', () => {
   saveBankChoice()
 })
 select('tv-acc-reg').addEventListener('change', saveBankChoice)
+select('tv-fnr-sys').addEventListener('change', () => {
+  fnrSystemChanged()
+  $('tv-fnr-g').innerHTML = ''
+})
+select('tv-fnr-type').addEventListener('change', fnrSystemChanged)
 
 input('tv-fnr-date').max = new Date().toISOString().slice(0, 10)
 fillBanks()
 readBankChoice()
 applyLang()
+fnrSystemChanged()
