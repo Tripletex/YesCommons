@@ -1,40 +1,41 @@
 const path = require('path')
-const HtmlWebpackPlugin = require("html-webpack-plugin");
-const MomentLocalesPlugin = require('moment-locales-webpack-plugin')
+const HtmlWebpackPlugin = require('html-webpack-plugin')
 
-module.exports = {
-  entry: './src/app.js',
+// Builds the reference page (src/page) into dist/, which the Pages workflow publishes.
+module.exports = (env, argv) => ({
+  entry: './src/page/app.ts',
   output: {
     path: path.resolve(__dirname, 'dist'),
-    filename: 'bundle.js',
+    filename: '[name].[contenthash].js',
+    clean: true,
   },
   module: {
     rules: [
       {
-        test: /\.tsx?$/,
-        use: 'ts-loader',
+        test: /\.ts$/,
+        loader: 'ts-loader',
         exclude: /node_modules/,
+        options: { compilerOptions: { noEmit: false } },
       },
     ],
   },
-  mode: 'production',
+  mode: argv.mode || 'production',
   resolve: {
-    extensions: ['.tsx', '.ts', '.js'],
+    extensions: ['.ts', '.js'],
   },
   plugins: [
-    new MomentLocalesPlugin({
-      localesToKeep: ['es-us', 'nb-no'],
-    }),
     new HtmlWebpackPlugin({
-      template: "./demo.html"
-    })
+      template: './src/page/index.html',
+      favicon: './favicon.ico',
+    }),
   ],
   devtool: 'source-map',
-  devServer: {
-    stats: {
-      children: false, // Hide children information
-      maxModules: 0 // Set the maximum number of modules to be shown
-    },
-    port: 3001
+  performance: {
+    // The bank registry is part of the bundle (about 60 KB gzipped); that is fine for this page.
+    maxAssetSize: 400000,
+    maxEntrypointSize: 400000,
   },
-}
+  devServer: {
+    port: 3001,
+  },
+})

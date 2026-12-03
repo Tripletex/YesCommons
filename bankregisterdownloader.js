@@ -1,7 +1,7 @@
 const xlsx = require('xlsx');
 const fs = require('fs')
 
-const outputFilename = "bankregistry.json"
+const outputFilename = "src/data/bankregistry.json"
 const inputFilename = "bank.xlsx"
 
 const workbook = xlsx.readFile(inputFilename);

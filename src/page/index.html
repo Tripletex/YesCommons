@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Testverdier</title>
+  <meta name="description" content="Lag og sjekk norske testverdier: organisasjonsnummer, syntetiske fødselsnummer, KID, kontonummer, IBAN og postnummer. / Norwegian test values for developers.">
+  <!-- Scripts only from this site (the webpack bundle); calls only to Bring and Brønnøysund. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://fraktguide.bring.no https://data.brreg.no; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <style>
+    :root {
+      --bg: #f0f2f5;
+      --surface: #ffffff;
+      --primary: #4f8ef7;
+      --primary-dark: #3a6fd8;
+      --danger: #d93025;
+      --success: #1e8e3e;
+      --warn: #d97706;
+      --text: #202124;
+      --text-secondary: #5f6368;
+      --border: #dadce0;
+      --mono: 'Courier New', monospace;
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f0f13;
+        --surface: #1c1c26;
+        --primary: #8ab4f8;
+        --primary-dark: #aecbfa;
+        --danger: #f28b82;
+        --success: #81c995;
+        --text: #e8eaed;
+        --text-secondary: #9aa0a6;
+        --border: #2e2e3e;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    a { color: var(--primary); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 16px; }
+    .form-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+    .form-row + .form-row, .form-row + .form-group { margin-top: 8px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 160px; }
+    .w-xs { max-width: 90px; min-width: 76px; }
+    .w-s { max-width: 120px; min-width: 100px; }
+    .w-m { max-width: 140px; }
+    label { font-size: 0.8rem; color: var(--text-secondary); font-weight: 500; }
+    input, select, textarea {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: var(--surface);
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+    button.btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+    button.btn-primary { background: var(--primary); color: white; }
+    button.btn-primary:hover { background: var(--primary-dark); }
+    .tv-wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 40px; }
+    .tv-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .tv-top h1 { margin: 0 0 6px; font-size: 1.5rem; }
+    .tv-top p { margin: 0 0 16px; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5; max-width: 680px; }
+    .tv-ctl { display: flex; gap: 10px; align-items: center; font-size: 0.85rem; color: var(--text-secondary); }
+    .tv-ctl select { width: auto; padding: 5px 8px; }
+    .tv-ctl .btn { padding: 5px 12px; font-size: 0.82rem; }
+    .tv-grid { display: grid; grid-template-columns: 1fr 1px 1fr; grid-template-rows: auto auto auto auto; column-gap: 20px; }
+    .tv-col { grid-row: span 4; display: grid; grid-template-rows: subgrid; align-content: start; min-width: 0; }
+    .tv-sep { grid-row: span 4; background: var(--border); }
+    .tv-h { font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; }
+    .tv-btn { padding-top: 8px; }
+    .tv-out { padding-top: 10px; font-size: 0.875rem; line-height: 1.5; min-width: 0; }
+    .tv-post { display: flex; gap: 10px; align-items: flex-end; }
+    .tv-post-out { font-size: 0.95rem; padding-bottom: 9px; font-weight: 500; }
+    .tv-val { font-family: var(--mono); font-size: 1.05rem; font-weight: 600; }
+    .tv-mono { font-family: var(--mono); }
+    .tv-sub { font-size: 0.8rem; color: var(--text-secondary); margin-top: 3px; }
+    .tv-detail { font-size: 0.82rem; margin-top: 3px; }
+    .tv-ok { color: var(--success); } .tv-bad { color: var(--danger); } .tv-warn { color: var(--warn); }
+    .tv-mini { font-size: 0.75rem; padding: 3px 8px; margin-left: 8px; }
+    .tv-list { width: 100%; font-family: var(--mono); font-size: 0.82rem; resize: vertical; }
+    .tv-row { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+    .tv-row .btn { font-size: 0.78rem; padding: 4px 10px; }
+    .tv-note { font-size: 0.75rem; color: var(--text-secondary); margin-top: 6px; }
+    .tv-note.tv-warn { color: var(--warn); }
+    .tv-foot { margin-top: 18px; font-size: 0.78rem; color: var(--text-secondary); line-height: 1.5; }
+    @media (max-width: 700px) {
+      .tv-grid { display: block; }
+      .tv-col { display: block; }
+      .tv-sep { height: 1px; margin: 16px 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="tv-wrap">
+    <div class="tv-top">
+      <div>
+        <h1 data-t="title"></h1>
+        <p data-t="intro"></p>
+      </div>
+      <div class="tv-ctl">
+        <label for="tv-count" data-t="count"></label>
+        <select id="tv-count"><option>1</option><option>10</option><option>50</option><option>100</option></select>
+        <button class="btn" id="tv-lang" type="button"></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-t="postTitle"></h2>
+      <div class="tv-post">
+        <div class="form-group w-m">
+          <label for="tv-post" data-t="postLabel"></label>
+          <input id="tv-post" type="text" maxlength="4" placeholder="0001" inputmode="numeric" autocomplete="off">
+        </div>
+        <div id="tv-post-out" class="tv-post-out" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-t="orgTitle"></h2>
+      <div class="tv-grid">
+        <div class="tv-col">
+          <div class="tv-h" data-t="validate"></div>
+          <div class="tv-fields"><div class="form-group"><label for="tv-org-in" data-t="orgLabel"></label><input id="tv-org-in" type="text" placeholder="123 456 789" maxlength="11" autocomplete="off" inputmode="numeric"></div></div>
+          <div class="tv-btn"><button class="btn btn-primary" type="button" data-action="org-validate" data-t="validateBtn"></button></div>
+          <div class="tv-out" id="tv-org-v" aria-live="polite"></div>
+        </div>
+        <div class="tv-sep"></div>
+        <div class="tv-col">
+          <div class="tv-h" data-t="generate"></div>
+          <div class="tv-fields"><div class="tv-note" data-t="orgGenNote"></div></div>
+          <div class="tv-btn"><button class="btn btn-primary" type="button" data-action="org-generate" data-t="generateBtn"></button></div>
+          <div class="tv-out" id="tv-org-g" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-t="fnrTitle"></h2>
+      <div class="tv-grid">
+        <div class="tv-col">
+          <div class="tv-h" data-t="validate"></div>
+          <div class="tv-fields"><div class="form-group"><label for="tv-fnr-in" data-t="fnrLabel"></label><input id="tv-fnr-in" type="text" placeholder="01019812345" maxlength="13" autocomplete="off" inputmode="numeric"></div></div>
+          <div class="tv-btn"><button class="btn btn-primary" type="button" data-action="fnr-validate" data-t="validateBtn"></button></div>
+          <div class="tv-out" id="tv-fnr-v" aria-live="polite"></div>
+        </div>
+        <div class="tv-sep"></div>
+        <div class="tv-col">
+          <div class="tv-h" data-t="generate"></div>
+          <div class="tv-fields">
+            <div class="form-group"><label for="tv-fnr-sys" data-t="fnrSys"></label><select id="tv-fnr-sys"><option value="synthetic" data-t="sysSynthetic" selected></option><option value="classic" data-t="sysClassic"></option></select></div>
+            <div class="form-row">
+              <div class="form-group"><label for="tv-fnr-sex" data-t="sex"></label><select id="tv-fnr-sex"><option value="any" data-t="sexAny"></option><option value="male" data-t="male"></option><option value="female" data-t="female"></option></select></div>
+              <div class="form-group"><label for="tv-fnr-type" data-t="type"></label><select id="tv-fnr-type"><option value="fnr" data-t="optFnr"></option><option value="dnr" data-t="optDnr"></option><option value="hnr" data-t="optHnr" data-classic></option><option value="fhnr" data-t="optFhnr" data-classic></option></select></div>
+            </div>
+            <div class="form-group"><label for="tv-fnr-date" data-t="birthOpt"></label><input id="tv-fnr-date" type="date" min="1900-01-01"></div>
+            <div class="tv-note" id="tv-fnr-note" data-t="synNote"></div>
+          </div>
+          <div class="tv-btn"><button class="btn btn-primary" type="button" data-action="fnr-generate" data-t="generateBtn"></button></div>
+          <div class="tv-out" id="tv-fnr-g" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-t="kidTitle"></h2>
+      <div class="tv-grid">
+        <div class="tv-col">
+          <div class="tv-h" data-t="validate"></div>
+          <div class="tv-fields"><div class="form-row"><div class="form-group"><label for="tv-kid-in" data-t="kidLabel"></label><input id="tv-kid-in" type="text" placeholder="123456789" autocomplete="off" inputmode="numeric"></div><div class="form-group w-s"><label for="tv-kid-va" data-t="algo"></label><select id="tv-kid-va"><option value="mod10">MOD10</option><option value="mod11">MOD11</option></select></div></div></div>
+          <div class="tv-btn"><button class="btn btn-primary" type="button" data-action="kid-validate" data-t="validateBtn"></button></div>
+          <div class="tv-out" id="tv-kid-v" aria-live="polite"></div>
+        </div>
+        <div class="tv-sep"></div>
+        <div class="tv-col">
+          <div class="tv-h" data-t="generate"></div>
+          <div class="tv-fields"><div class="form-row"><div class="form-group"><label for="tv-kid-base" data-t="kidBase"></label><input id="tv-kid-base" type="text" placeholder="12345" autocomplete="off" inputmode="numeric"></div><div class="form-group w-xs"><label for="tv-kid-len" data-t="kidLen"></label><input id="tv-kid-len" type="number" min="2" max="25" data-t-placeholder="kidLenAny"></div><div class="form-group w-s"><label for="tv-kid-ga" data-t="algo"></label><select id="tv-kid-ga"><option value="mod10">MOD10</option><option value="mod11">MOD11</option></select></div></div></div>
+          <div class="tv-btn"><button class="btn btn-primary" type="button" data-action="kid-generate" data-t="generateBtn"></button></div>
+          <div class="tv-out" id="tv-kid-g" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-t="accTitle"></h2>
+      <div class="tv-grid">
+        <div class="tv-col">
+          <div class="tv-h" data-t="validate"></div>
+          <div class="tv-fields"><div class="form-group"><label for="tv-acc-in" data-t="accLabel"></label><input id="tv-acc-in" type="text" placeholder="1234 56 78901 / NO93 8601 1117 947" maxlength="22" autocomplete="off"></div></div>
+          <div class="tv-btn"><button class="btn btn-primary" type="button" data-action="acc-validate" data-t="validateBtn"></button></div>
+          <div class="tv-out" id="tv-acc-v" aria-live="polite"></div>
+        </div>
+        <div class="tv-sep"></div>
+        <div class="tv-col">
+          <div class="tv-h" data-t="generate"></div>
+          <div class="tv-fields">
+            <div class="form-row">
+              <div class="form-group"><label for="tv-acc-bank" data-t="bank"></label><select id="tv-acc-bank"><option value="" data-t="bankAny"></option></select></div>
+              <div class="form-group"><label for="tv-acc-reg" data-t="regnr"></label><select id="tv-acc-reg" disabled><option value="" data-t="regnrAny"></option></select></div>
+            </div>
+            <div class="tv-note" data-t="accGenNote"></div>
+          </div>
+          <div class="tv-btn"><button class="btn btn-primary" type="button" data-action="acc-generate" data-t="generateBtn"></button></div>
+          <div class="tv-out" id="tv-acc-g" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tv-foot" data-t="foot"></div>
+  </main>
+</body>
+</html>

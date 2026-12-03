@@ -28,7 +28,7 @@ export const validateAndCreateBirthday = (
   if (month === 2) {
     if (day > 28) isLeapYear(year) ? (day = 29) : (day = 28)
   }
-  if (isDayToBigForMonth(day, month)) day = 30
+  if (isDayToBigForMonth(day, month, year)) day = 30
   return [
     day < 10 ? '0' + day : day,
     month < 10 ? '0' + month : month,
@@ -51,7 +51,7 @@ export const isDayToBigForMonth = (
     case 12:
       return day > 31
     case 2:
-      return year && isLeapYear(year) ? day > 29 : day > 28
+      return year !== undefined && isLeapYear(year) ? day > 29 : day > 28
     case 4:
     case 6:
     case 9:
