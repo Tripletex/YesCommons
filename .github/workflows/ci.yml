@@ -1,0 +1,52 @@
+name: CI
+
+# Type check, format check, tests and both builds (library and page) on every pull request.
+# The Pages workflow runs the same job before it publishes.
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      upload-pages:
+        description: Upload dist/ as the GitHub Pages artifact
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      # GitHub's runners cannot reach the Tripletex artifact proxy (it needs the VPN), so CI
+      # installs from the public registry. The lockfile pins every version and integrity hash,
+      # and .npmrc keeps install scripts off.
+      - name: Install
+        run: npm ci --registry=https://registry.npmjs.org/
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Test
+        run: npm test
+
+      - name: Build library and page
+        run: npm run build
+
+      - name: Upload page
+        if: inputs.upload-pages
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
