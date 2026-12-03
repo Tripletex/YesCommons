@@ -1,4 +1,4 @@
-export default function postnummer(E: number): string {
+export default function postnummer(E: number): string | undefined {
   if (E >= 1 && E <= 1295) return 'OSLO'
   if ((E >= 1300 && E <= 1304) || (E >= 1336 && E <= 1338)) return 'SANDVIKA'
   if (E >= 1324 && E <= 1327) return 'LYSAKER'

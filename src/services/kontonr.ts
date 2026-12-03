@@ -1,6 +1,6 @@
 import { mod11 } from '../lib/mod/mod11'
 import { validateKid_mod11 } from './kid'
-import bankRegistry from '../../bankregistry.json'
+import bankRegistry from '../data/bankregistry.json'
 
 export function generateAccountNumber(
   registryNumber = getRandomRegistryNumber()
@@ -18,7 +18,7 @@ export function generateAccountNumber(
   }
 }
 
-export function validateAccountNumber(accountNumber) {
+export function validateAccountNumber(accountNumber: string) {
   return validateKid_mod11(accountNumber)
 }
 
@@ -28,10 +28,11 @@ function getRandomRegistryNumber() {
   return registryEntry['Bank identifier']
 }
 
-export function getBankRegistryEntryByAccountNumber(accountNumber) {
+export function getBankRegistryEntryByAccountNumber(accountNumber: string) {
   const registryNumber = getRegistryNumber(accountNumber)
   const registryEntry = bankRegistry.find(
-    (registry) => registry['Bank identifier'] === registryNumber
+    (registry: { 'Bank identifier': string }) =>
+      registry['Bank identifier'] === registryNumber
   )
   if (!registryEntry) {
     return {

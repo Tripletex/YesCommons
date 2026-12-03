@@ -2,16 +2,23 @@
   "name": "@tripletex/yescommons",
   "version": "1.6.0",
   "description": "Common tools needed for developing and testing accounting systems in Norway",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "files": [
+    "lib"
+  ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 0",
-    "prestart": "npm run download-bankregistry",
-    "start": "webpack-dev-server --open",
-    "watch": "webpack --watch",
-    "build": "webpack",
+    "typecheck": "tsc --noEmit",
+    "test": "rm -rf .test-build && tsc -p tsconfig.test.json && node --test \".test-build/test/**/*.test.js\"",
+    "build": "npm run build:lib && npm run build:site",
+    "build:lib": "rm -rf lib && tsc -p tsconfig.lib.json",
+    "build:site": "webpack",
+    "start": "webpack serve --mode development --open",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\"",
     "download-bankregistry": "curl -o bank.xlsx https://www.bits.no/document/iban/ && node bankregisterdownloader.js",
-    "deploy": "np",
-    "start:dev": "webpack-dev-server --mode development --hot --open",
-    "prettier": "prettier --write \"**/*.ts\""
+    "deploy": "npm publish",
+    "prepublishOnly": "npm test && npm run build:lib"
   },
   "keywords": [
     "accounting",
@@ -20,6 +27,9 @@
     "tools",
     "kid",
     "account number",
+    "iban",
+    "fødselsnummer",
+    "organisasjonsnummer",
     "mod11",
     "mod10"
   ],
@@ -34,25 +44,14 @@
   "author": "Tripletex AS",
   "license": "MIT",
   "devDependencies": {
-    "html-webpack-plugin": "^5.3.2",
-    "moment-locales-webpack-plugin": "^1.2.0",
-    "node-fetch": "^2.6.1",
-    "prettier": "^2.3.2",
-    "typescript": "^4.3.5",
-    "np": "^7.5.0",
-    "webpack": "^5.44.0",
-    "webpack-cli": "^3.3.11",
-    "webpack-dev-server": "^3.11.2",
-    "xlsx": "^0.17.0"
-  },
-  "dependencies": {
-    "moment": "^2.27.0",
-    "moment-locales-webpack-plugin": "^1.2.0",
-    "source-map-loader": "^3.0.0",
-    "ts-loader": "^9.2.2"
-  },
-  "np": {
-    "yarn": false,
-    "tests": false
+    "@types/node": "24.19.4",
+    "html-webpack-plugin": "5.6.8",
+    "prettier": "3.10.2",
+    "ts-loader": "9.6.2",
+    "typescript": "6.0.3",
+    "webpack": "5.113.0",
+    "webpack-cli": "7.3.1",
+    "webpack-dev-server": "6.1.0",
+    "xlsx": "0.18.5"
   }
 }

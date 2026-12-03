@@ -1,3 +1,7 @@
 .DS_Store
 node_modules/
 .idea
+# Build output: the npm library, the GitHub Pages site and the compiled tests
+lib/
+dist/
+.test-build/

@@ -1,6 +1,5 @@
 const path = require('path')
-const HtmlWebpackPlugin = require("html-webpack-plugin");
-const MomentLocalesPlugin = require('moment-locales-webpack-plugin')
+const HtmlWebpackPlugin = require('html-webpack-plugin')
 
 module.exports = {
   entry: './src/app.js',
@@ -12,8 +11,9 @@ module.exports = {
     rules: [
       {
         test: /\.tsx?$/,
-        use: 'ts-loader',
+        loader: 'ts-loader',
         exclude: /node_modules/,
+        options: { compilerOptions: { noEmit: false } },
       },
     ],
   },
@@ -22,19 +22,12 @@ module.exports = {
     extensions: ['.tsx', '.ts', '.js'],
   },
   plugins: [
-    new MomentLocalesPlugin({
-      localesToKeep: ['es-us', 'nb-no'],
-    }),
     new HtmlWebpackPlugin({
-      template: "./demo.html"
-    })
+      template: './demo.html',
+    }),
   ],
   devtool: 'source-map',
   devServer: {
-    stats: {
-      children: false, // Hide children information
-      maxModules: 0 // Set the maximum number of modules to be shown
-    },
-    port: 3001
+    port: 3001,
   },
 }
